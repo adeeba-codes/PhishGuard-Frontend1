@@ -12,7 +12,7 @@ export default function ThreatDetail() {
   const [copied, setCopied] = useState(false);
   
   const { data: threat, isLoading } = useGetThreat(id, { 
-    query: { enabled: !!id } 
+    query: { enabled: !!id } as any
   });
 
   const getSeverityColor = (severity: string) => {

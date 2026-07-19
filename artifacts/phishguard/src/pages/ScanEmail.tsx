@@ -21,7 +21,7 @@ export default function ScanEmail() {
   
   const { data: history, isLoading: historyLoading } = useGetEmailScanHistory(
     { userId: user?.id, limit: 10 }, 
-    { query: { enabled: !!user?.id } }
+    { query: { enabled: !!user?.id } as any }
   );
 
   const scanEmailMutation = useScanEmail({
@@ -64,8 +64,10 @@ export default function ScanEmail() {
     switch (threat) {
       case 'safe': return 'text-primary border-primary bg-primary/10';
       case 'suspicious': return 'text-chart-4 border-chart-4 bg-chart-4/10';
-      case 'malicious': 
+      case 'malicious':
       case 'phishing': return 'text-destructive border-destructive bg-destructive/10';
+      case 'invalid_input':
+      case 'unable_to_analyze': return 'text-muted-foreground border-muted-foreground bg-muted';
       default: return 'text-muted-foreground border-muted-foreground bg-muted';
     }
   };
@@ -74,9 +76,23 @@ export default function ScanEmail() {
     switch (threat) {
       case 'safe': return <ShieldCheck className="h-4 w-4" />;
       case 'suspicious': return <AlertTriangle className="h-4 w-4" />;
-      case 'malicious': 
+      case 'malicious':
       case 'phishing': return <Shield className="h-4 w-4" />;
+      case 'invalid_input':
+      case 'unable_to_analyze': return <FileText className="h-4 w-4" />;
       default: return <FileText className="h-4 w-4" />;
+    }
+  };
+
+  const getThreatLabel = (threat: string) => {
+    switch (threat) {
+      case 'safe': return 'SAFE';
+      case 'suspicious': return 'SUSPICIOUS';
+      case 'phishing': return 'PHISHING';
+      case 'malicious': return 'MALICIOUS';
+      case 'invalid_input': return 'INVALID INPUT';
+      case 'unable_to_analyze': return 'UNABLE TO ANALYZE';
+      default: return threat.toUpperCase();
     }
   };
 
@@ -164,7 +180,7 @@ export default function ScanEmail() {
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-bold text-sm truncate" title={scan.subject}>{scan.subject}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full border uppercase tracking-wider font-mono ${getThreatColor(scan.threat)}`}>
-                        {scan.threat}
+                        {getThreatLabel(scan.threat)}
                       </span>
                     </div>
                     <div className="text-xs text-muted-foreground font-mono mb-2">

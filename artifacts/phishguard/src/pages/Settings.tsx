@@ -18,7 +18,7 @@ export default function Settings() {
   
   const { data: settings, isLoading } = useGetSettings(
     { userId: user?.id || '' }, 
-    { query: { enabled: !!user?.id } }
+    { query: { enabled: !!user?.id } as any }
   );
 
   const updateSettingsMutation = useUpdateSettings({

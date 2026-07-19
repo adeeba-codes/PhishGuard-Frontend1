@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocation, Link } from 'wouter';
 import { ShieldCheck, Loader2 } from 'lucide-react';
@@ -13,13 +13,21 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [, setLocation] = useLocation();
+  const { user, isLoading } = useAuth();
   const { toast } = useToast();
+
+  // Redirect already-authenticated users
+  useEffect(() => {
+    if (!isLoading && user) {
+      setLocation('/dashboard');
+    }
+  }, [user, isLoading, setLocation]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password
     });
@@ -32,14 +40,34 @@ export default function Signup() {
         description: error.message,
         variant: 'destructive',
       });
-    } else {
+      return;
+    }
+
+    // If email confirmation is required, the session won't exist yet
+    if (data.session) {
+      // Auto-confirmed — go straight to dashboard
       toast({
         title: 'Clearance Granted',
         description: 'Your account has been created successfully.',
       });
       setLocation('/dashboard');
+    } else {
+      // Email confirmation required
+      toast({
+        title: 'Confirm Your Email',
+        description: 'A confirmation link has been sent to your email. Please verify before signing in.',
+      });
+      setLocation('/login');
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">

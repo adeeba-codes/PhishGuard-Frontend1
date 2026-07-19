@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocation, Link } from 'wouter';
 import { ShieldCheck, Loader2 } from 'lucide-react';
@@ -13,7 +13,15 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [, setLocation] = useLocation();
+  const { user, isLoading } = useAuth();
   const { toast } = useToast();
+
+  // Redirect already-authenticated users
+  useEffect(() => {
+    if (!isLoading && user) {
+      setLocation('/dashboard');
+    }
+  }, [user, isLoading, setLocation]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +36,7 @@ export default function Login() {
 
     if (error) {
       toast({
-        title: 'Error',
+        title: 'Authentication Failed',
         description: error.message,
         variant: 'destructive',
       });
@@ -36,6 +44,14 @@ export default function Login() {
       setLocation('/dashboard');
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">

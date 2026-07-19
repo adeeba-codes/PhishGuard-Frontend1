@@ -14,7 +14,7 @@ export default function Notifications() {
   
   const { data: notifications, isLoading } = useGetNotifications(
     { userId: user?.id || '' }, 
-    { query: { enabled: !!user?.id } }
+    { query: { enabled: !!user?.id } as any }
   );
 
   const markReadMutation = useMarkNotificationRead({

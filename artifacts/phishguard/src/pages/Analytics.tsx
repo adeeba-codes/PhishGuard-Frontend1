@@ -13,10 +13,8 @@ export default function Analytics() {
   const { user } = useAuth();
   const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
 
-  const { data, isLoading } = useGetAnalyticsOverview({ 
-    userId: user?.id,
-    period 
-  });
+  // Aggregate overview — no userId filter so all data populates the charts
+  const { data, isLoading } = useGetAnalyticsOverview({ period });
 
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 

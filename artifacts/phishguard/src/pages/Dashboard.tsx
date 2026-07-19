@@ -15,8 +15,9 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsToolti
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { data: stats, isLoading: statsLoading } = useGetDashboardStats({ userId: user?.id });
-  const { data: activity, isLoading: activityLoading } = useGetDashboardActivity({ userId: user?.id, limit: 10 });
+  // Aggregate stats — no userId filter so seeded + user data both show
+  const { data: stats, isLoading: statsLoading } = useGetDashboardStats({});
+  const { data: activity, isLoading: activityLoading } = useGetDashboardActivity({ limit: 10 });
 
   if (statsLoading || activityLoading) {
     return (
