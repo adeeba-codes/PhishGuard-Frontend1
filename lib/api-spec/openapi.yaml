@@ -3,13 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: PhishGuard API – cybersecurity SaaS threat detection
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: scans
+    description: URL and email scan operations
+  - name: threats
+    description: Threat intelligence operations
+  - name: analytics
+    description: Analytics and statistics
+  - name: notifications
+    description: User notifications
+  - name: settings
+    description: User settings
+
 paths:
   /healthz:
     get:
@@ -24,6 +35,342 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /scan/url:
+    post:
+      operationId: scanUrl
+      tags: [scans]
+      summary: Scan a URL for phishing/malware
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UrlScanInput"
+      responses:
+        "200":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+    get:
+      operationId: getUrlScanHistory
+      tags: [scans]
+      summary: Get URL scan history
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of URL scan results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanResult"
+
+  /scan/url/{id}:
+    get:
+      operationId: getUrlScan
+      tags: [scans]
+      summary: Get a specific URL scan result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+        "404":
+          description: Not found
+
+  /scan/email:
+    post:
+      operationId: scanEmail
+      tags: [scans]
+      summary: Scan an email for phishing content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailScanInput"
+      responses:
+        "200":
+          description: Email scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailScanResult"
+    get:
+      operationId: getEmailScanHistory
+      tags: [scans]
+      summary: Get email scan history
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of email scan results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmailScanResult"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [analytics]
+      summary: Get dashboard overview statistics
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/activity:
+    get:
+      operationId: getDashboardActivity
+      tags: [analytics]
+      summary: Get recent scan activity feed
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /threats:
+    get:
+      operationId: getThreats
+      tags: [threats]
+      summary: Get threat intelligence feed
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [critical, high, medium, low]
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Threat intelligence list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ThreatEntry"
+
+  /threats/{id}:
+    get:
+      operationId: getThreat
+      tags: [threats]
+      summary: Get a specific threat entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Threat entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThreatEntry"
+        "404":
+          description: Not found
+
+  /threats/summary:
+    get:
+      operationId: getThreatSummary
+      tags: [threats]
+      summary: Get threat severity breakdown summary
+      responses:
+        "200":
+          description: Threat summary breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThreatSummary"
+
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [analytics]
+      summary: Get analytics overview with trend data
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+            default: 30d
+      responses:
+        "200":
+          description: Analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get user notifications
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Notifications list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkAllReadInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +381,307 @@ components:
       required:
         - status
 
+    UrlScanInput:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        userId:
+          type: ["string", "null"]
+
+    EmailScanInput:
+      type: object
+      required: [subject, body]
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+        sender:
+          type: ["string", "null"]
+        userId:
+          type: ["string", "null"]
+
+    ScanResult:
+      type: object
+      required: [id, url, threat, score, status, createdAt]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        userId:
+          type: ["string", "null"]
+        threat:
+          type: string
+          enum: [safe, suspicious, malicious, phishing, unknown]
+        score:
+          type: number
+          description: Risk score 0-100
+        status:
+          type: string
+          enum: [completed, pending, error]
+        categories:
+          type: array
+          items:
+            type: string
+        details:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    EmailScanResult:
+      type: object
+      required: [id, subject, threat, score, status, createdAt]
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        sender:
+          type: ["string", "null"]
+        userId:
+          type: ["string", "null"]
+        threat:
+          type: string
+          enum: [safe, suspicious, malicious, phishing, unknown]
+        score:
+          type: number
+          description: Risk score 0-100
+        status:
+          type: string
+          enum: [completed, pending, error]
+        indicators:
+          type: array
+          items:
+            type: string
+        details:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    DashboardStats:
+      type: object
+      required: [totalScans, threatsDetected, urlsScanned, emailsScanned, safeRate, criticalAlerts]
+      properties:
+        totalScans:
+          type: integer
+        threatsDetected:
+          type: integer
+        urlsScanned:
+          type: integer
+        emailsScanned:
+          type: integer
+        safeRate:
+          type: number
+          description: Percentage safe 0-100
+        criticalAlerts:
+          type: integer
+        scansTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        threatsTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+
+    TrendPoint:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+        value:
+          type: number
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, threat, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [url_scan, email_scan, threat_alert]
+        description:
+          type: string
+        target:
+          type: ["string", "null"]
+        threat:
+          type: string
+          enum: [safe, suspicious, malicious, phishing, unknown]
+        createdAt:
+          type: string
+          format: date-time
+
+    ThreatEntry:
+      type: object
+      required: [id, name, type, severity, description, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [phishing, malware, ransomware, spyware, botnet, scam, other]
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        description:
+          type: string
+        ioc:
+          type: ["string", "null"]
+          description: Indicator of compromise
+        affectedRegions:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ThreatSummary:
+      type: object
+      required: [critical, high, medium, low, total, topTypes]
+      properties:
+        critical:
+          type: integer
+        high:
+          type: integer
+        medium:
+          type: integer
+        low:
+          type: integer
+        total:
+          type: integer
+        topTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TypeCount"
+
+    TypeCount:
+      type: object
+      required: [type, count]
+      properties:
+        type:
+          type: string
+        count:
+          type: integer
+
+    AnalyticsOverview:
+      type: object
+      required: [period, totalScans, threatsByDay, scansByType, topThreats]
+      properties:
+        period:
+          type: string
+        totalScans:
+          type: integer
+        threatsDetected:
+          type: integer
+        threatsByDay:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        scansByType:
+          type: array
+          items:
+            $ref: "#/components/schemas/TypeCount"
+        topThreats:
+          type: array
+          items:
+            $ref: "#/components/schemas/TypeCount"
+        riskScore:
+          type: number
+
+    Notification:
+      type: object
+      required: [id, userId, title, message, type, read, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [threat_alert, scan_complete, system, info]
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+        read:
+          type: boolean
+        link:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    MarkAllReadInput:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+
+    UserSettings:
+      type: object
+      required: [userId, emailAlerts, threatAlerts, weeklyReport, autoScan, theme]
+      properties:
+        userId:
+          type: string
+        emailAlerts:
+          type: boolean
+        threatAlerts:
+          type: boolean
+        weeklyReport:
+          type: boolean
+        autoScan:
+          type: boolean
+        theme:
+          type: string
+          enum: [dark, light, system]
+        notificationFrequency:
+          type: string
+          enum: [realtime, hourly, daily]
+
+    UserSettingsInput:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+        emailAlerts:
+          type: boolean
+        threatAlerts:
+          type: boolean
+        weeklyReport:
+          type: boolean
+        autoScan:
+          type: boolean
+        theme:
+          type: string
+          enum: [dark, light, system]
+        notificationFrequency:
+          type: string
+          enum: [realtime, hourly, daily]
+
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: ["string", "null"]

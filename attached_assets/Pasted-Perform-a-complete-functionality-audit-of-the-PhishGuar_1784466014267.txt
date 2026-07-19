@@ -1,0 +1,94 @@
+Perform a complete functionality audit of the PhishGuard application.
+
+IMPORTANT:
+- Do NOT redesign the UI.
+- Do NOT remove any pages.
+- Do NOT add new React Bits components.
+- Do NOT modify the existing cybersecurity design unless required to fix functionality.
+
+PRIMARY GOAL:
+Ensure the entire application is fully functional before making any UI changes.
+
+Tasks:
+
+1. AUTHENTICATION
+- Verify Supabase Email + Password authentication.
+- Fix Login and Signup functionality.
+- Fix Forgot Password if implemented.
+- Ensure sessions persist after refresh.
+- Verify Logout works correctly.
+- Ensure authenticated users are redirected properly.
+
+2. PROTECTED ROUTES
+- Verify all protected routes.
+- Redirect unauthenticated users to Login.
+- Ensure authenticated users can access all pages.
+
+3. BACKEND INTEGRATION
+- Verify all FastAPI endpoints are connected correctly.
+- Verify API URLs are correct.
+- Verify backend deployment status.
+- Fix timeout issues where possible.
+- Remove broken or duplicate API calls.
+
+4. DASHBOARD
+- Verify all cards, statistics, and charts are working.
+- Ensure data is loaded correctly.
+- Remove placeholder data only if necessary.
+
+5. URL SCANNER
+- Verify URL scanning functionality.
+- Verify backend responses are displayed correctly.
+- Fix loading and error states.
+
+6. EMAIL SCANNER
+- Verify email phishing detection functionality.
+- Verify backend responses are displayed correctly.
+
+7. THREAT INTELLIGENCE
+- Verify threat map functionality.
+- Verify live threat data is displayed correctly.
+- Verify filters and metrics are working.
+
+8. ANALYTICS
+- Verify charts and statistics are working.
+- Verify backend integration.
+
+9. FRONTEND RESPONSE HANDLING
+- Fix phishing verdict handling.
+- Implement proper verdict types:
+  - SAFE
+  - SUSPICIOUS
+  - PHISHING
+  - INVALID INPUT
+  - UNABLE TO ANALYZE
+- Do NOT classify malformed URLs as phishing.
+- Use backend explanations whenever available.
+
+10. SETTINGS
+- Verify profile data is loaded correctly.
+- Verify profile updates save successfully.
+- Verify theme switching works.
+- Verify avatar upload works.
+
+11. APPLICATION HEALTH CHECK
+- Fix TypeScript errors.
+- Fix console errors.
+- Fix broken imports.
+- Fix routing issues.
+- Verify responsiveness.
+
+IMPORTANT REQUIREMENTS:
+
+- Make minimal code changes.
+- Preserve existing functionality.
+- Preserve backend logic.
+- Preserve API integrations.
+- Preserve authentication flow.
+- Do not simplify or redesign pages yet.
+- Do not remove Admin or Notifications pages yet.
+- Do not add UI enhancements.
+
+FINAL GOAL:
+
+The entire application must be fully functional and stable before any UI simplification or React Bits enhancements are implemented.
