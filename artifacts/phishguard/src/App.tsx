@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 
@@ -23,7 +24,6 @@ import Settings from '@/pages/Settings';
 
 const queryClient = new QueryClient();
 
-// Component to handle layout wrapper for protected routes
 const ProtectedAppRoute = ({ component: Component }: { component: React.ComponentType }) => (
   <ProtectedRoute>
     <AppLayout>
@@ -35,40 +35,18 @@ const ProtectedAppRoute = ({ component: Component }: { component: React.Componen
 function Router() {
   return (
     <Switch>
-      {/* Public Routes */}
       <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
-
-      {/* Protected Routes */}
-      <Route path="/dashboard">
-        {() => <ProtectedAppRoute component={Dashboard} />}
-      </Route>
-      <Route path="/scan/url/:id">
-        {() => <ProtectedAppRoute component={UrlScanReport} />}
-      </Route>
-      <Route path="/scan/url">
-        {() => <ProtectedAppRoute component={ScanUrl} />}
-      </Route>
-      <Route path="/scan/email">
-        {() => <ProtectedAppRoute component={ScanEmail} />}
-      </Route>
-      <Route path="/threats">
-        {() => <ProtectedAppRoute component={Threats} />}
-      </Route>
-      <Route path="/threats/:id">
-        {() => <ProtectedAppRoute component={ThreatDetail} />}
-      </Route>
-      <Route path="/analytics">
-        {() => <ProtectedAppRoute component={Analytics} />}
-      </Route>
-      <Route path="/notifications">
-        {() => <ProtectedAppRoute component={Notifications} />}
-      </Route>
-      <Route path="/settings">
-        {() => <ProtectedAppRoute component={Settings} />}
-      </Route>
-
+      <Route path="/dashboard">{() => <ProtectedAppRoute component={Dashboard} />}</Route>
+      <Route path="/scan/url/:id">{() => <ProtectedAppRoute component={UrlScanReport} />}</Route>
+      <Route path="/scan/url">{() => <ProtectedAppRoute component={ScanUrl} />}</Route>
+      <Route path="/scan/email">{() => <ProtectedAppRoute component={ScanEmail} />}</Route>
+      <Route path="/threats">{() => <ProtectedAppRoute component={Threats} />}</Route>
+      <Route path="/threats/:id">{() => <ProtectedAppRoute component={ThreatDetail} />}</Route>
+      <Route path="/analytics">{() => <ProtectedAppRoute component={Analytics} />}</Route>
+      <Route path="/notifications">{() => <ProtectedAppRoute component={Notifications} />}</Route>
+      <Route path="/settings">{() => <ProtectedAppRoute component={Settings} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -76,16 +54,18 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL?.replace(/\/$/, '') || ''}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL?.replace(/\/$/, '') || ''}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

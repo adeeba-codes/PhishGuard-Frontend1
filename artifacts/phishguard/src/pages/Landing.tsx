@@ -501,26 +501,19 @@ export default function Landing() {
               </div>
 
               <div className="px-8 pb-8">
-                <div className="rounded-xl border border-white/8 bg-white/3 p-5 space-y-3">
+                <div className="rounded-xl border border-white/8 bg-white/3 p-5">
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-xs text-white/40 font-mono uppercase tracking-wider">Recent Scan Activity</span>
-                    <span className="text-xs text-white/20 font-mono">Live from your account</span>
                   </div>
-                  {[
-                    { type: 'URL', threat: 'PHISHING', color: 'text-red-400', target: 'paypal-secure-verify.net' },
-                    { type: 'Email', threat: 'SUSPICIOUS', color: 'text-yellow-400', target: 'Your Amazon account has been suspended' },
-                    { type: 'URL', threat: 'SAFE', color: 'text-emerald-400', target: 'github.com/security/advisories' },
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-center gap-3 py-2 border-b border-white/5 last:border-0">
-                      <div className="w-1.5 h-1.5 rounded-full bg-white/20 shrink-0" />
-                      <span className="text-xs font-mono text-white/20 w-12">{item.type}</span>
-                      <span className={`text-xs font-mono ${item.color} w-20`}>{item.threat}</span>
-                      <span className="text-xs font-mono text-white/20 truncate">{item.target}</span>
-                    </div>
-                  ))}
-                  <p className="text-xs text-white/20 font-mono pt-1">
-                    Sign in to see your actual scan history and live statistics.
-                  </p>
+                  <div className="flex flex-col items-center justify-center py-6 gap-2 text-center">
+                    <Search className="h-8 w-8 text-white/15" />
+                    <p className="text-xs text-white/30 font-mono">Sign in to see your scan history and live statistics.</p>
+                    <Link href="/login">
+                      <Button size="sm" variant="outline" className="mt-2 font-mono text-xs border-white/10 text-white/40 hover:text-white hover:border-emerald-500/30">
+                        Sign In <ChevronRight className="h-3 w-3 ml-1" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             </LightPillar>
