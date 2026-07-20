@@ -13,6 +13,7 @@ import Login from '@/pages/Login';
 import Signup from '@/pages/Signup';
 import Dashboard from '@/pages/Dashboard';
 import ScanUrl from '@/pages/ScanUrl';
+import UrlScanReport from '@/pages/UrlScanReport';
 import ScanEmail from '@/pages/ScanEmail';
 import Threats from '@/pages/Threats';
 import ThreatDetail from '@/pages/ThreatDetail';
@@ -42,6 +43,9 @@ function Router() {
       {/* Protected Routes */}
       <Route path="/dashboard">
         {() => <ProtectedAppRoute component={Dashboard} />}
+      </Route>
+      <Route path="/scan/url/:id">
+        {() => <ProtectedAppRoute component={UrlScanReport} />}
       </Route>
       <Route path="/scan/url">
         {() => <ProtectedAppRoute component={ScanUrl} />}

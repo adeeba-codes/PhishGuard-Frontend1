@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'wouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { useScanUrl, useGetUrlScanHistory } from '@workspace/api-client-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,6 +15,7 @@ export default function ScanUrl() {
   const { user } = useAuth();
   const [url, setUrl] = useState('');
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   
   const { data: history, isLoading: historyLoading } = useGetUrlScanHistory(

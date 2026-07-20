@@ -1,0 +1,200 @@
+----------------------------------------
+NAVBAR
+----------------------------------------
+
+PhishGuard Logo
+
+Home | Features | Scanner | Threat Intelligence | Dashboard | About | Sign In
+
+
+----------------------------------------
+HERO SECTION (LetterGlitch Background)
+----------------------------------------
+
+Badge:
+AI-Powered • Real-Time • Always Protecting
+
+Heading:
+
+DETECT PHISHING
+BEFORE IT BECOMES
+A THREAT.
+
+Subheading:
+
+AI-powered phishing detection and threat intelligence platform designed to protect users from malicious URLs, phishing emails, and emerging cyber threats in real time.
+
+CTA Buttons:
+
+Start Scanning
+Learn More
+
+
+Statistics:
+
+99.8% Detection Accuracy
+24/7 Threat Monitoring
+Real-Time Threat Intelligence
+
+
+----------------------------------------
+FEATURES SECTION
+----------------------------------------
+
+Heading:
+
+Everything You Need To Stay Protected
+
+Description:
+
+Advanced phishing detection and cybersecurity tools built to keep individuals and security teams protected.
+
+Cards:
+
+1. AI URL Scanner
+- Scan suspicious URLs in real time.
+
+2. Email Threat Detection
+- Detect phishing emails and malicious attachments.
+
+3. Threat Intelligence
+- Access live threat feeds and cyber attack insights.
+
+4. Real-Time Analytics
+- Monitor threats and scan statistics.
+
+5. Secure Authentication
+- Secure account management using Supabase Authentication.
+
+6. Scan History
+- Manage and review all previous scans.
+
+
+----------------------------------------
+ABOUT PHISHGUARD SECTION
+----------------------------------------
+
+Heading:
+
+Why Choose PhishGuard?
+
+Description:
+
+PhishGuard combines AI-powered threat analysis and real-time intelligence to detect phishing attacks before they compromise sensitive information.
+
+Features:
+
+- AI-powered phishing detection.
+- Privacy-first architecture.
+- Real-time threat intelligence.
+- Enterprise-grade security.
+- Modern and intuitive cybersecurity dashboard.
+
+
+----------------------------------------
+LIVE SCANNER SECTION
+----------------------------------------
+
+Heading:
+
+Scan Any Link Instantly
+
+Description:
+
+Paste a suspicious URL and receive an AI-powered phishing analysis report in seconds.
+
+Components:
+
+- URL Input Field
+- Scan Button
+- Threat Score
+- Risk Level
+- AI Analysis
+- Detection Results
+
+
+----------------------------------------
+DASHBOARD PREVIEW SECTION
+----------------------------------------
+
+Heading:
+
+Real-Time Protection Dashboard
+
+Description:
+
+Monitor phishing threats, scan activity, analytics, and threat intelligence from a single dashboard.
+
+Show:
+
+- Total Scans
+- Threat Statistics
+- Detection Analytics
+- Recent Scan History
+- Dashboard Preview
+
+
+----------------------------------------
+THREAT INTELLIGENCE SECTION
+----------------------------------------
+
+Heading:
+
+Global Threat Intelligence
+
+Description:
+
+Stay informed about the latest phishing campaigns, malicious domains, and cyber threats happening across the globe.
+
+Include:
+
+- Interactive Threat Map
+- Global Threat Statistics
+- Live Threat Feed
+- Recent Threat Reports
+- AI Insights
+
+
+----------------------------------------
+AUTHENTICATION SECTION
+----------------------------------------
+
+Heading:
+
+Secure & Simple Authentication
+
+Description:
+
+Create your account and securely access all phishing detection tools using Supabase Email and Password Authentication.
+
+
+----------------------------------------
+CALL TO ACTION SECTION
+----------------------------------------
+
+Heading:
+
+Ready To Protect Yourself?
+
+Description:
+
+Join PhishGuard and take control of your cybersecurity with real-time phishing detection and intelligent threat monitoring.
+
+Button:
+
+Get Started Now
+
+
+----------------------------------------
+FOOTER
+----------------------------------------
+
+- GitHub
+- Documentation
+- API Reference
+- About Us
+- Privacy Policy
+- Terms & Conditions
+- Contact
+
+----------------------------------------

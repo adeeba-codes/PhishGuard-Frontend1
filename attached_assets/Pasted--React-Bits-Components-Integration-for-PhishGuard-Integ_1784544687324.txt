@@ -1,0 +1,139 @@
+## React Bits Components Integration for PhishGuard
+
+Integrate the following React Bits components into the existing PhishGuard React + TypeScript project.
+
+Components to integrate:
+
+- LetterGlitch
+- MagicBento
+- SpotlightCard
+- AnimatedContent
+- LightPillar
+- Aurora
+
+IMPORTANT REQUIREMENTS
+
+1. Use the original React Bits component source code and install all required dependencies.
+
+2. Do NOT recreate these components using custom CSS, Framer Motion alternatives, or placeholder implementations.
+
+3. Install all required npm packages and configure them properly.
+
+4. Ensure all components work correctly with:
+   - React
+   - TypeScript
+   - Tailwind CSS
+   - Vite
+   - Supabase
+   - Existing project structure
+
+5. Make all React Bits components compatible with:
+   - Dark Mode
+   - Light Mode
+   - Responsive layouts
+
+6. Maintain high performance and smooth animations across all devices.
+
+--------------------------------------------------
+
+COMPONENT USAGE REQUIREMENTS
+
+1. LetterGlitch
+
+Use ONLY in the Hero Section of the Landing Page as an animated background.
+
+Requirements:
+- Responsive.
+- Smooth animation.
+- Must not overpower text content.
+- Optimized for performance.
+- Compatible with Dark and Light themes.
+
+--------------------------------------------------
+
+2. MagicBento
+
+Use ONLY in the Features Section.
+
+Requirements:
+- Spotlight effects.
+- Tilt effects.
+- Magnetism effects.
+- Border glow effects.
+- Smooth hover animations.
+- Fully responsive card layouts.
+
+--------------------------------------------------
+
+3. SpotlightCard
+
+Use ONLY for:
+
+- Scanner Demo section.
+- Interactive cybersecurity cards.
+- Threat intelligence cards.
+
+Requirements:
+- Glowing hover effects.
+- Smooth animations.
+- Consistent card styling.
+
+--------------------------------------------------
+
+4. AnimatedContent
+
+Use for:
+
+- Scroll-triggered animations.
+- Section transitions.
+- About section animations.
+- Content reveal animations.
+
+Requirements:
+- Smooth and subtle animations.
+- Professional appearance.
+- No excessive motion effects.
+
+--------------------------------------------------
+
+5. LightPillar
+
+Use ONLY for:
+
+- Dashboard Preview section.
+- Threat statistics preview.
+- SOC dashboard visualization.
+
+Requirements:
+- Futuristic cybersecurity styling.
+- Responsive layouts.
+- Smooth animations.
+
+--------------------------------------------------
+
+6. Aurora
+
+Use for:
+
+- Footer background.
+- Cybersecurity themed section backgrounds where appropriate.
+
+Requirements:
+- Subtle and premium visual effects.
+- Compatible with Dark and Light themes.
+
+--------------------------------------------------
+
+GLOBAL REQUIREMENTS
+
+- Preserve all existing functionality.
+- Do not modify backend APIs.
+- Do not modify Supabase integrations.
+- Do not break existing routes.
+- Keep all components modular and reusable.
+
+Ensure the React Bits components are implemented as reusable React components that can be easily maintained and extended.
+
+The implementation must follow the existing project architecture and coding standards.
+
+The final integration should feel like a professionally designed premium cybersecurity product rather than a generic AI SaaS template.

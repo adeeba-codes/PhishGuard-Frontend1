@@ -1,0 +1,90 @@
+IMPORTANT GLOBAL REQUIREMENTS
+
+1. Maintain a single design language across the entire application. Every page must use the same:
+- Color palette
+- Typography
+- Card styles
+- Shadows and glow effects
+- Animations
+- Buttons
+- Input fields
+- Border radius
+- Page spacing and layouts
+
+2. The entire application should follow a futuristic premium cybersecurity theme inspired by modern SOC (Security Operations Center) dashboards.
+
+3. The Landing Page, Dashboard, Analytics, Threat Intelligence, URL Scanner, Email Scanner, Authentication Pages, and Settings Page should look like parts of the same product.
+
+4. Ensure that all pages are fully responsive for:
+- Desktop
+- Tablet
+- Mobile
+
+5. Maintain accessibility and readability in both Dark and Light themes.
+
+6. Remove every mock or placeholder component that was added during development.
+
+7. Do not display any fake:
+- Threat statistics
+- Scan results
+- Analytics
+- Dashboard data
+- User information
+- Threat feeds
+
+8. If real-time data is unavailable:
+- Display loading skeletons.
+- Display "No data available."
+- Display appropriate empty states.
+
+9. All React Bits components must be properly integrated and optimized for performance.
+
+10. Do not break or modify existing:
+- FastAPI backend integrations
+- Supabase integrations
+- Authentication logic
+- API routes
+- Scanner functionality
+
+11. Threat Intelligence page should include:
+- Interactive world map.
+- Live phishing threat locations.
+- Threat hotspots.
+- Real-time threat feeds.
+- Cybersecurity statistics.
+- Smooth map animations.
+
+12. Dashboard improvements:
+- Real-time updates.
+- Modern SOC dashboard UI.
+- Recent scans.
+- Threat analytics.
+- Detection trends.
+- User scan activity.
+- Responsive widgets.
+
+13. Settings Page should ONLY contain:
+- Profile Information
+- Appearance (Dark / Light Theme)
+- Account Settings
+
+Remove:
+- Security Settings
+- Notifications
+- Billing
+- Team Management
+- Marketing Preferences
+
+14. Dark and Light themes should work across:
+- Landing Page
+- Dashboard
+- Authentication
+- Scanner Pages
+- Analytics
+- Threat Intelligence
+- Settings
+- React Bits components
+
+Theme preferences must persist after login and page refresh.
+
+15. The final application should feel like a professionally designed cybersecurity product and should not resemble a generic AI SaaS or vibe-coded template.

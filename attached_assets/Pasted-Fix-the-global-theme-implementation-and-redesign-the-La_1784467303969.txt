@@ -1,0 +1,133 @@
+Fix the global theme implementation and redesign the Landing Page to match the rest of the PhishGuard application.
+
+IMPORTANT:
+- Do NOT modify backend logic.
+- Do NOT modify API integrations.
+- Do NOT modify authentication or routing.
+- Use React Bits ONLY for UI enhancements.
+- Keep the design minimal, professional, and enterprise-grade.
+
+-------------------------------------------------------
+GLOBAL THEME
+-------------------------------------------------------
+
+Requirements:
+- Fix dark theme globally.
+- Theme selection should persist after refresh.
+- Apply theme consistently across all pages.
+- Remove hardcoded light backgrounds and text colors.
+- Ensure all components are theme-aware.
+
+The following pages must share the same design language:
+- Landing Page
+- Login
+- Signup
+- Dashboard
+- URL Scanner
+- Email Scanner
+- Threat Intelligence
+- Analytics
+- Settings
+
+-------------------------------------------------------
+LANDING PAGE REDESIGN
+-------------------------------------------------------
+
+The Landing Page should match the Dashboard UI/UX.
+
+DO NOT create a vibe-coded or flashy marketing page.
+
+Keep it minimal and cybersecurity-focused.
+
+Include:
+
+- Logo
+- Login button
+- Hero section
+- Core Features
+- Product Overview
+- Dashboard Preview
+- Security Metrics
+- FAQ
+- Footer
+
+-------------------------------------------------------
+USE REACT BITS COMPONENTS
+-------------------------------------------------------
+
+Landing Page:
+- Aurora Background (subtle)
+- Spotlight Cards (Features section)
+- Text Reveal animation (Hero section)
+- Shine Button (CTA buttons)
+- Smooth scroll animations
+
+Dashboard Preview:
+- Spotlight Card
+
+Login & Signup:
+- Glass Card
+- Smooth fade-in animation
+- Shine Button
+
+Dashboard:
+- Spotlight Cards
+- Number Counter animations
+
+URL Scanner:
+- Spotlight Cards
+- Skeleton Loader
+
+Email Scanner:
+- Spotlight Cards
+- Skeleton Loader
+
+Threat Intelligence:
+- Glow effects
+- Gradient Border Cards
+
+Analytics:
+- Bento Grid layout
+- Animated statistics cards
+
+Settings:
+- Glass Cards
+- Animated theme selector
+
+-------------------------------------------------------
+DO NOT USE
+-------------------------------------------------------
+
+- Heavy particle effects
+- Large 3D animations
+- Excessive gradients
+- Complex parallax effects
+- Flashy cyberpunk UI
+- Unnecessary carousels
+
+-------------------------------------------------------
+DESIGN LANGUAGE
+-------------------------------------------------------
+
+Maintain a modern cybersecurity SaaS design inspired by:
+
+- CrowdStrike
+- SentinelOne
+- Microsoft Defender
+- Linear
+- Vercel
+
+Use:
+- Dark navy backgrounds
+- Blue cyber glow accents
+- Minimal glass effects
+- Clean typography
+- Consistent spacing
+- Responsive layouts
+
+FINAL REQUIREMENTS:
+
+- Maintain visual consistency across the entire application.
+- Ensure all React Bits components are lightweight and theme-aware.
+- Keep the UI clean, minimal, and professional.
+- The Landing Page must feel like an extension of the Dashboard, not a separate website.
