@@ -20,6 +20,7 @@ import Threats from '@/pages/Threats';
 import ThreatDetail from '@/pages/ThreatDetail';
 import Analytics from '@/pages/Analytics';
 import Settings from '@/pages/Settings';
+import ScanHistory from '@/pages/ScanHistory';
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/threats/:id">{() => <ProtectedAppRoute component={ThreatDetail} />}</Route>
       <Route path="/analytics">{() => <ProtectedAppRoute component={Analytics} />}</Route>
       <Route path="/settings">{() => <ProtectedAppRoute component={Settings} />}</Route>
+      <Route path="/history">{() => <ProtectedAppRoute component={ScanHistory} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

@@ -198,7 +198,7 @@ export default function Dashboard() {
             <Card className="lg:col-span-3 bg-card border-border flex flex-col">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="font-mono text-lg">Recent Activity</CardTitle>
-                <Link href="/scan/url">
+                <Link href="/history">
                   <Button variant="ghost" size="sm" className="font-mono text-xs gap-1 text-muted-foreground">
                     View all <ArrowRight className="h-3 w-3" />
                   </Button>
