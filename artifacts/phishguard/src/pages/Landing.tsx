@@ -441,7 +441,7 @@ export default function Landing() {
               </div>
 
               {/* Heading */}
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.18] mb-5 max-w-xl">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-tight leading-[1.18] mb-5 max-w-xl">
                 Detect Phishing
                 <br />
                 Before It Becomes
@@ -482,7 +482,7 @@ export default function Landing() {
                   { value: 'Real-Time', label: 'Threat Intelligence' },
                 ].map(({ value, label }) => (
                   <div key={label} className="text-center lg:text-left">
-                    <div className="text-base font-bold font-mono text-emerald-400">{value}</div>
+                    <div className="text-base font-medium font-mono text-emerald-400">{value}</div>
                     <div className="text-xs text-white/40 font-mono mt-0.5 whitespace-nowrap">{label}</div>
                   </div>
                 ))}

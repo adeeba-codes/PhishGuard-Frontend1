@@ -1,58 +1,53 @@
-import { useState, useEffect, memo } from 'react';
+import { useState, memo } from 'react';
 import { useGetThreats, useGetThreatSummary } from '@workspace/api-client-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ShieldAlert, Search, Filter, AlertTriangle, Bug, Zap, Skull, Shield, Globe, Activity } from 'lucide-react';
+import { ShieldAlert, Search, Filter, AlertTriangle, Bug, Zap, Skull, Shield, Globe, Activity, WifiOff } from 'lucide-react';
 import { Link } from 'wouter';
-import { ComposableMap, Geographies, Geography, Marker, ZoomableGroup } from 'react-simple-maps';
-import { motion } from 'framer-motion';
+import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
 import { AnimatedContent } from '@/components/reactbits/AnimatedContent';
+import { useTheme } from '@/contexts/ThemeContext';
 
-// ── World map data URL ────────────────────────────────────────────────────────
+// ── World map GeoJSON ─────────────────────────────────────────────────────────
 const GEO_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
-
-// ── Known phishing hotspot regions (public threat intelligence data) ──────────
-const THREAT_HOTSPOTS: {
-  name: string;
-  coordinates: [number, number];
-  severity: 'critical' | 'high' | 'medium';
-  description: string;
-}[] = [
-  { name: 'Eastern Europe',  coordinates: [28.5,  48.5], severity: 'critical', description: 'Credential harvesting & ransomware' },
-  { name: 'East Asia',       coordinates: [116.4, 35.9], severity: 'critical', description: 'State-sponsored phishing campaigns' },
-  { name: 'West Africa',     coordinates: [3.4,   6.5],  severity: 'high',     description: 'BEC & advance-fee fraud' },
-  { name: 'South Asia',      coordinates: [77.2,  22.6], severity: 'high',     description: 'Malspam & spear-phishing' },
-  { name: 'North America',   coordinates: [-96.0, 38.9], severity: 'medium',   description: 'Targeted corporate phishing' },
-  { name: 'Brazil',          coordinates: [-47.9,-15.8], severity: 'medium',   description: 'Banking trojan distribution' },
-  { name: 'Southeast Asia',  coordinates: [104.9, 12.6], severity: 'high',     description: 'Clone phishing & smishing' },
-  { name: 'Middle East',     coordinates: [44.4,  33.3], severity: 'medium',   description: 'Geopolitical espionage phishing' },
-];
-
-const SEVERITY_COLORS = {
-  critical: '#ef4444',
-  high:     '#f59e0b',
-  medium:   '#3b82f6',
-};
 
 // ── Map component ─────────────────────────────────────────────────────────────
 const ThreatMap = memo(function ThreatMap() {
-  const [tooltip, setTooltip] = useState<{ name: string; description: string; x: number; y: number } | null>(null);
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+
+  // Theme-aware colors
+  const bg         = isDark ? '#04060d'   : '#f8fafc';
+  const geoFill    = isDark ? '#0f1623'   : '#dde6f0';
+  const geoHover   = isDark ? '#1a2840'   : '#c5d4e4';
+  const geoStroke  = isDark ? '#1a2840'   : '#a0b4c8';
+  const borderCls  = isDark ? 'border-white/8'   : 'border-border';
+  const headerText = isDark ? 'text-white/70'     : 'text-foreground/70';
+  const subText    = isDark ? 'text-white/30'     : 'text-foreground/30';
 
   return (
-    <div className="relative w-full rounded-xl overflow-hidden border border-white/8 bg-[#04060d]">
+    <div
+      className={`relative w-full rounded-xl overflow-hidden border ${borderCls}`}
+      style={{ backgroundColor: bg }}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-white/8">
+      <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b ${borderCls}`}>
         <div className="flex items-center gap-2">
-          <Globe className="h-4 w-4 text-emerald-400" />
-          <span className="text-xs font-mono text-white/70 uppercase tracking-widest">Global Phishing Hotspot Regions</span>
+          <Globe className="h-4 w-4 text-primary shrink-0" />
+          <span className={`text-xs font-mono ${headerText} uppercase tracking-widest`}>
+            Global Cyber Threat Map
+          </span>
         </div>
-        <span className="text-[10px] font-mono text-white/30">Industry threat intelligence data</span>
+        <div className={`flex items-center gap-1.5 text-[10px] font-mono ${subText}`}>
+          <WifiOff className="h-3 w-3" />
+          No live feed connected
+        </div>
       </div>
 
       {/* Map */}
-      <div className="relative" style={{ height: 340 }}>
+      <div className="relative" style={{ height: 300 }}>
         <ComposableMap
           projection="geoMercator"
           projectionConfig={{ scale: 120, center: [10, 20] }}
@@ -65,79 +60,42 @@ const ThreatMap = memo(function ThreatMap() {
                   <Geography
                     key={geo.rsmKey}
                     geography={geo}
-                    fill="#0f1623"
-                    stroke="#1a2840"
+                    fill={geoFill}
+                    stroke={geoStroke}
                     strokeWidth={0.4}
                     style={{
                       default: { outline: 'none' },
-                      hover:   { fill: '#1a2840', outline: 'none' },
+                      hover:   { fill: geoHover, outline: 'none' },
                       pressed: { outline: 'none' },
                     }}
                   />
                 ))
               }
             </Geographies>
-
-            {THREAT_HOTSPOTS.map((spot) => {
-              const color = SEVERITY_COLORS[spot.severity];
-              return (
-                <Marker
-                  key={spot.name}
-                  coordinates={spot.coordinates}
-                  onMouseEnter={(e: React.MouseEvent<SVGGElement>) => {
-                    const svgEl = (e.target as SVGElement).closest('svg');
-                    if (svgEl) {
-                      const svgRect = svgEl.getBoundingClientRect();
-                      setTooltip({
-                        name: spot.name,
-                        description: spot.description,
-                        x: e.clientX - svgRect.left,
-                        y: e.clientY - svgRect.top,
-                      });
-                    }
-                  }}
-                  onMouseLeave={() => setTooltip(null)}
-                >
-                  {/* Outer pulse ring */}
-                  <motion.circle
-                    r={0}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth={1}
-                    initial={{ r: 4, opacity: 0.8 }}
-                    animate={{ r: 14, opacity: 0 }}
-                    transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
-                  />
-                  {/* Inner dot */}
-                  <circle r={4} fill={color} fillOpacity={0.9} style={{ cursor: 'pointer' }} />
-                  <circle r={2} fill="white" fillOpacity={0.7} />
-                </Marker>
-              );
-            })}
           </ZoomableGroup>
         </ComposableMap>
 
-        {/* Tooltip */}
-        {tooltip && (
-          <div
-            className="pointer-events-none absolute z-20 px-3 py-2 rounded-lg bg-black/90 border border-white/10 text-xs font-mono"
-            style={{ left: tooltip.x + 12, top: tooltip.y - 12, transform: 'translateY(-100%)' }}
-          >
-            <p className="text-white font-bold">{tooltip.name}</p>
-            <p className="text-white/50 mt-0.5">{tooltip.description}</p>
+        {/* No live data overlay */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <div className={`flex flex-col items-center gap-2 px-4 py-3 rounded-xl border backdrop-blur-sm ${
+            isDark
+              ? 'bg-black/60 border-white/10 text-white/50'
+              : 'bg-white/80 border-border text-foreground/50'
+          }`}>
+            <WifiOff className="h-5 w-5" />
+            <p className="text-xs font-mono text-center leading-snug">
+              No live threat data available.<br />
+              Connect a real-time threat feed to see attack markers.
+            </p>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 px-5 py-3 border-t border-white/8">
-        {Object.entries(SEVERITY_COLORS).map(([level, color]) => (
-          <div key={level} className="flex items-center gap-1.5">
-            <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
-            <span className="text-[10px] font-mono text-white/40 capitalize">{level}</span>
-          </div>
-        ))}
-        <span className="ml-auto text-[10px] font-mono text-white/20">Scroll/pinch to zoom · hover dots for details</span>
+      {/* Footer */}
+      <div className={`flex items-center px-5 py-2.5 border-t ${borderCls}`}>
+        <span className={`text-[10px] font-mono ${subText}`}>
+          Scroll / pinch to zoom · No real-time data is currently connected
+        </span>
       </div>
     </div>
   );

@@ -36,7 +36,7 @@ export default function Analytics() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight font-mono">Analytics</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight font-mono">Analytics</h1>
           <p className="text-muted-foreground mt-1">Deep analysis of your scan volume, threat trends, and risk exposure.</p>
         </div>
         <Select value={period} onValueChange={(v: any) => setPeriod(v)}>
@@ -126,8 +126,8 @@ export default function Analytics() {
           </div>
 
           {/* ── Threat trend + Breakdown ───────────────────────────────────── */}
-          <div className="grid gap-6 md:grid-cols-3">
-            <Card className="md:col-span-2 bg-card border-border">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2 bg-card border-border">
               <CardHeader>
                 <CardTitle className="font-mono text-lg">Threat Detection Trend</CardTitle>
                 <CardDescription>Malicious items identified per day in {periodLabel}</CardDescription>

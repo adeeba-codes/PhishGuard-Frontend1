@@ -68,6 +68,23 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="pt-6 space-y-4">
             <div className="space-y-1.5">
+              <Label className="text-sm">Name</Label>
+              <Input
+                value={
+                  (user as any)?.user_metadata?.full_name ||
+                  (user as any)?.user_metadata?.name ||
+                  ''
+                }
+                readOnly
+                placeholder="No name set"
+                className="bg-background/50 border-border text-muted-foreground font-mono text-sm cursor-not-allowed"
+              />
+              <p className="text-xs text-muted-foreground">
+                Display name from your authentication provider.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
               <Label className="text-sm">Email Address</Label>
               <Input
                 value={user?.email || ''}
@@ -77,24 +94,6 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground">
                 Email is managed by Supabase authentication and cannot be changed here.
               </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-sm">Account ID</Label>
-              <Input
-                value={user?.id || ''}
-                readOnly
-                className="bg-background/50 border-border text-muted-foreground font-mono text-xs cursor-not-allowed"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-sm">Last Sign In</Label>
-              <Input
-                value={user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : '—'}
-                readOnly
-                className="bg-background/50 border-border text-muted-foreground font-mono text-sm cursor-not-allowed"
-              />
             </div>
           </CardContent>
         </Card>

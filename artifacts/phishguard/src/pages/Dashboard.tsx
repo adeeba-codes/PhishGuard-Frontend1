@@ -51,7 +51,7 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground font-mono">Overview</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-mono">Overview</h1>
           <p className="text-muted-foreground mt-1">Your scan history and threat detections.</p>
         </div>
       </div>
@@ -141,8 +141,8 @@ export default function Dashboard() {
           </div>
 
           {/* ── Chart + Activity ──────────────────────────────────────────── */}
-          <div className="grid gap-6 md:grid-cols-7">
-            <Card className="col-span-4 bg-card border-border">
+          <div className="grid gap-6 lg:grid-cols-7">
+            <Card className="lg:col-span-4 bg-card border-border">
               <CardHeader>
                 <CardTitle className="font-mono text-lg">Scan Volume (7 Days)</CardTitle>
               </CardHeader>
@@ -195,7 +195,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <Card className="col-span-3 bg-card border-border flex flex-col">
+            <Card className="lg:col-span-3 bg-card border-border flex flex-col">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="font-mono text-lg">Recent Activity</CardTitle>
                 <Link href="/scan/url">

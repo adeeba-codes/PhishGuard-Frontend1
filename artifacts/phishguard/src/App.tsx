@@ -19,7 +19,6 @@ import ScanEmail from '@/pages/ScanEmail';
 import Threats from '@/pages/Threats';
 import ThreatDetail from '@/pages/ThreatDetail';
 import Analytics from '@/pages/Analytics';
-import Notifications from '@/pages/Notifications';
 import Settings from '@/pages/Settings';
 
 const queryClient = new QueryClient();
@@ -45,7 +44,6 @@ function Router() {
       <Route path="/threats">{() => <ProtectedAppRoute component={Threats} />}</Route>
       <Route path="/threats/:id">{() => <ProtectedAppRoute component={ThreatDetail} />}</Route>
       <Route path="/analytics">{() => <ProtectedAppRoute component={Analytics} />}</Route>
-      <Route path="/notifications">{() => <ProtectedAppRoute component={Notifications} />}</Route>
       <Route path="/settings">{() => <ProtectedAppRoute component={Settings} />}</Route>
       <Route component={NotFound} />
     </Switch>

@@ -9,7 +9,6 @@ import {
   Target,
   BarChart2,
   Settings,
-  Bell,
   LogOut,
   Menu,
   X,
@@ -33,7 +32,6 @@ export function Sidebar() {
     { href: '/scan/email', label: 'Email Scanner', icon: Mail },
     { href: '/threats', label: 'Threat Intel', icon: Target },
     { href: '/analytics', label: 'Analytics', icon: BarChart2 },
-    { href: '/notifications', label: 'Notifications', icon: Bell },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
