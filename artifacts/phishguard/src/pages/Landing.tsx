@@ -104,6 +104,90 @@ function getThreatIcon(threat: string) {
   }
 }
 
+// ── Cyber Shield Illustration ────────────────────────────────────────────────
+function CyberShieldIllustration() {
+  return (
+    <div className="relative w-72 h-72 lg:w-[360px] lg:h-[360px] select-none" aria-hidden="true">
+      {/* Glow backdrop */}
+      <div className="absolute inset-0 rounded-full bg-emerald-500/5 blur-3xl scale-125" />
+
+      {/* Outer orbit ring */}
+      <div
+        className="absolute inset-0 rounded-full border border-emerald-500/12"
+        style={{ animation: 'spin 24s linear infinite' }}
+      >
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.9)]" />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 rounded-full bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.8)]" />
+      </div>
+
+      {/* Middle orbit ring */}
+      <div
+        className="absolute inset-[44px] rounded-full border border-emerald-500/18"
+        style={{ animation: 'spin 16s linear infinite reverse' }}
+      >
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-yellow-400 shadow-[0_0_7px_rgba(250,204,21,0.8)]" />
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-2 h-2 rounded-full bg-red-400 shadow-[0_0_7px_rgba(248,113,113,0.8)]" />
+      </div>
+
+      {/* Inner orbit ring */}
+      <div
+        className="absolute inset-[88px] rounded-full border border-emerald-500/25"
+        style={{ animation: 'spin 9s linear infinite' }}
+      >
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+      </div>
+
+      {/* Scanning sweep line */}
+      <div className="absolute inset-0 rounded-full overflow-hidden">
+        <motion.div
+          className="absolute inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"
+          animate={{ top: ['8%', '92%', '8%'] }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+        />
+      </div>
+
+      {/* Central shield */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="relative">
+          <div className="absolute inset-0 bg-emerald-500/25 rounded-full blur-2xl scale-[2]" />
+          <ShieldAlert className="relative h-20 w-20 lg:h-24 lg:w-24 text-emerald-400 drop-shadow-[0_0_28px_rgba(16,185,129,0.7)]" />
+        </div>
+      </div>
+
+      {/* Floating status labels */}
+      <motion.div
+        className="absolute top-6 right-2 text-[10px] font-mono text-red-400 bg-red-500/10 border border-red-500/25 px-2 py-0.5 rounded-md whitespace-nowrap"
+        animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 2.5, repeat: Infinity, times: [0, 0.15, 0.8, 1], repeatDelay: 3.5 }}
+      >
+        ⚠ THREAT DETECTED
+      </motion.div>
+
+      <motion.div
+        className="absolute bottom-10 left-0 text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md whitespace-nowrap"
+        animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 2.5, repeat: Infinity, times: [0, 0.15, 0.8, 1], repeatDelay: 4, delay: 2 }}
+      >
+        ✓ NEUTRALIZED
+      </motion.div>
+
+      <motion.div
+        className="absolute top-1/2 left-0 -translate-y-1/2 -translate-x-1 text-[10px] font-mono text-blue-400 bg-blue-500/10 border border-blue-500/25 px-2 py-0.5 rounded-md whitespace-nowrap"
+        animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 2.5, repeat: Infinity, times: [0, 0.15, 0.8, 1], repeatDelay: 5, delay: 4 }}
+      >
+        AI ANALYZING…
+      </motion.div>
+
+      {/* Corner score badge */}
+      <div className="absolute bottom-4 right-4 text-[10px] font-mono text-emerald-400 bg-black/60 border border-emerald-500/20 px-2 py-1 rounded-md">
+        <div className="text-white/40 text-[9px] uppercase tracking-wider mb-0.5">Threat Score</div>
+        <div className="font-bold">87 / 100</div>
+      </div>
+    </div>
+  );
+}
+
 // ── Navbar ───────────────────────────────────────────────────────────────────
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -322,79 +406,99 @@ export default function Landing() {
       <Navbar />
 
       {/* ── HERO ────────────────────────────────────────────────────────── */}
-      <section className="relative h-screen flex flex-col justify-center items-center overflow-hidden">
-        {/* LetterGlitch background */}
-        <div className="absolute inset-0 z-0">
+      <section className="relative min-h-screen flex items-center overflow-hidden">
+        {/* LetterGlitch background — opacity reduced for readability */}
+        <div className="absolute inset-0 z-0 opacity-[0.22]">
           <LetterGlitch
             glitchColors={['#10b981', '#059669', '#34d399', '#6ee7b7']}
             glitchSpeed={50}
-            centerVignette={true}
-            outerVignette={true}
+            centerVignette={false}
+            outerVignette={false}
           />
         </div>
 
-        {/* Radial darkening overlay */}
-        <div className="absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.2)_0%,rgba(0,0,0,0.7)_70%)]" />
+        {/* Dark gradient overlay — ensures text readability */}
+        <div className="absolute inset-0 z-[1] pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/65 to-black/90" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_60%_50%,rgba(0,0,0,0.15)_0%,rgba(0,0,0,0.55)_100%)]" />
+        </div>
 
-        <div className="relative z-10 text-center max-w-4xl px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider mb-8">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              AI-Powered · Real-Time · Always Protecting
-            </div>
+        {/* Content */}
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-24 pb-20 lg:pt-32 lg:pb-28">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
 
-            {/* Heading */}
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.08] mb-6">
-              DETECT PHISHING
-              <br />
-              BEFORE IT BECOMES
-              <br />
-              <span className="text-emerald-400 font-mono">A THREAT.</span>
-            </h1>
+            {/* ── Left: Hero content ── */}
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+              className="flex flex-col items-center lg:items-start text-center lg:text-left"
+            >
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider mb-6">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Live AI Phishing Protection
+              </div>
 
-            {/* Subheading */}
-            <p className="text-base md:text-lg text-white/60 mb-10 max-w-2xl mx-auto leading-relaxed font-mono">
-              AI-powered phishing detection and threat intelligence platform designed to protect
-              users from malicious URLs, phishing emails, and emerging cyber threats in real time.
-            </p>
+              {/* Heading */}
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.18] mb-5 max-w-xl">
+                Detect Phishing
+                <br />
+                Before It Becomes
+                <br />
+                <span className="text-emerald-400 font-mono">A Threat.</span>
+              </h1>
 
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-              <Link href="/signup">
-                <Button
-                  size="lg"
-                  className="h-13 px-8 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-base w-full sm:w-auto"
+              {/* Subheading */}
+              <p className="text-sm md:text-base text-white/55 mb-8 max-w-lg font-mono leading-relaxed">
+                AI-powered phishing detection and threat intelligence platform for individuals,
+                businesses, and security teams. Detect malicious URLs, phishing emails, and
+                cyber threats in real time.
+              </p>
+
+              {/* CTAs — row on sm+, stacked on mobile */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-10 w-full sm:w-auto">
+                <Link href="/signup">
+                  <Button
+                    size="lg"
+                    className="h-11 px-8 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold w-full sm:w-auto"
+                  >
+                    Start Scanning
+                  </Button>
+                </Link>
+                <button
+                  onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="h-11 px-8 border border-white/20 text-white hover:bg-white/5 font-mono text-sm rounded-lg transition-colors w-full sm:w-auto flex items-center justify-center gap-2"
                 >
-                  Start Scanning
-                </Button>
-              </Link>
-              <button
-                onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
-                className="h-13 px-8 py-3 border border-white/20 text-white hover:bg-white/5 font-mono text-base rounded-lg transition-colors w-full sm:w-auto flex items-center justify-center gap-2"
-              >
-                Learn More <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
+                  Learn More <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
 
-            {/* Stats row */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-12">
-              {[
-                { value: '99.8%', label: 'Detection Accuracy' },
-                { value: '24/7', label: 'Threat Monitoring' },
-                { value: 'Real-Time', label: 'Threat Intelligence' },
-              ].map(({ value, label }) => (
-                <div key={label} className="text-center">
-                  <div className="text-xl font-bold font-mono text-emerald-400">{value}</div>
-                  <div className="text-xs text-white/40 font-mono mt-0.5">{label}</div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+              {/* Stats */}
+              <div className="flex items-center gap-8 sm:gap-10 pt-6 border-t border-white/8 w-full sm:w-auto justify-center lg:justify-start">
+                {[
+                  { value: '99.8%', label: 'Detection Accuracy' },
+                  { value: '24/7', label: 'Threat Monitoring' },
+                  { value: 'Real-Time', label: 'Threat Intelligence' },
+                ].map(({ value, label }) => (
+                  <div key={label} className="text-center lg:text-left">
+                    <div className="text-base font-bold font-mono text-emerald-400">{value}</div>
+                    <div className="text-xs text-white/40 font-mono mt-0.5 whitespace-nowrap">{label}</div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* ── Right: Cybersecurity illustration (desktop only) ── */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1, delay: 0.25 }}
+              className="hidden lg:flex items-center justify-center"
+            >
+              <CyberShieldIllustration />
+            </motion.div>
+          </div>
         </div>
 
         {/* Scroll indicator */}

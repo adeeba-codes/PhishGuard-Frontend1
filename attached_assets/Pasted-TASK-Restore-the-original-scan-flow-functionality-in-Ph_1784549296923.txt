@@ -1,0 +1,103 @@
+TASK: Restore the original scan flow functionality in PhishGuard.
+
+The recent UI redesign has broken the scan functionality. Restore the original behaviour while preserving all existing UI improvements.
+
+Requirements:
+
+1. Immediate Scan Results
+
+When the user clicks the "Analyze" button:
+
+- Send the scan request to the backend API.
+- Wait for the threat analysis response.
+- Display the scan results immediately on the same page.
+- Do NOT require users to click "View Report" to see the results.
+
+The results should include:
+- Threat Score
+- Risk Level
+- Detection Status
+- AI Analysis
+- Threat Category
+- Recommendations (if available)
+- Scan Date and Time
+
+The user should receive the results immediately after a successful scan.
+
+----------------------------------------------------
+
+2. Restore scan_history Functionality
+
+Every successful scan must be automatically stored in the Supabase scan_history table.
+
+Verify that:
+- The insert query is working correctly.
+- The frontend is sending the correct data.
+- The backend response is being saved properly.
+- The Supabase schema matches the inserted fields.
+- Row Level Security policies are not blocking inserts.
+
+Required Flow:
+
+URL Input
+↓
+Analyze
+↓
+Backend API Analysis
+↓
+Display Results Immediately
+↓
+Automatically Save Scan to scan_history
+↓
+Update Dashboard and Recent Scans
+
+----------------------------------------------------
+
+3. Real Data Only
+
+Do NOT use:
+- Mock data
+- Hardcoded scan results
+- Placeholder values
+
+Use only:
+- Backend API responses
+- Supabase data
+
+If the backend fails, display an appropriate error message instead of fake results.
+
+----------------------------------------------------
+
+4. Recent Scans
+
+The Recent Scans section should automatically display the scans stored in the scan_history table.
+
+Each scan card should display:
+- URL
+- Threat Score
+- Risk Level
+- Detection Status
+- Scan Date and Time
+
+----------------------------------------------------
+
+5. View Report
+
+Temporarily remove or disable the "View Report" functionality unless it is fully implemented.
+
+Users should not need to click any additional buttons to see their scan results.
+
+The current scan results must be displayed immediately after analysis.
+
+----------------------------------------------------
+
+IMPORTANT
+
+- Preserve all existing UI and React Bits integrations.
+- Do not modify or break backend APIs.
+- Preserve Supabase authentication.
+- Preserve dashboard functionality.
+- Ensure scan_history is the single source of truth for all scan-related data.
+
+The original scan experience must be restored:
+Analyze → Results displayed immediately → Automatically saved to scan_history.
