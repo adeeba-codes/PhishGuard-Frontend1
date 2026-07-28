@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
-import { useScanEmail, useGetEmailScanHistory } from '@workspace/api-client-react';
-import type { EmailScanResult } from '@workspace/api-client-react';
-import { getGetEmailScanHistoryQueryKey } from '@workspace/api-client-react';
+import { useGetEmailScanHistory } from '@workspace/api-client-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,69 +9,74 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Shield, Loader2, Mail, AlertTriangle, ShieldCheck, FileText,
-  Clock, Tag, CheckCircle2, XCircle, Info,
+  Shield, ShieldCheck, AlertTriangle, Loader2, Mail,
+  Clock, ShieldAlert, FileText, X,
 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function getThreatColor(threat: string) {
-  switch (threat) {
-    case 'safe':       return 'text-primary border-primary bg-primary/10';
-    case 'suspicious': return 'text-chart-4 border-chart-4 bg-chart-4/10';
-    case 'phishing':
-    case 'malicious':  return 'text-destructive border-destructive bg-destructive/10';
-    default:           return 'text-muted-foreground border-muted-foreground bg-muted';
-  }
+// ── FastAPI response type ──────────────────────────────────────────────────────
+interface AnalyzeResult {
+  label: string;
+  confidence: number;
+  red_flags: string[];
+  explanation: string;
+  virustotal_detections: number | null;
 }
 
-function getThreatBarColor(threat: string) {
-  switch (threat) {
-    case 'safe':       return 'bg-primary';
-    case 'suspicious': return 'bg-chart-4';
-    case 'phishing':
-    case 'malicious':  return 'bg-destructive';
-    default:           return 'bg-muted-foreground';
-  }
-}
+// ── Backend URL ───────────────────────────────────────────────────────────────
+const RENDER_API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
+  ?? 'https://phishguard-backend-z9ce.onrender.com';
 
-function getThreatIcon(threat: string) {
-  switch (threat) {
-    case 'safe':     return <ShieldCheck className="h-5 w-5" />;
-    case 'suspicious': return <AlertTriangle className="h-5 w-5" />;
-    case 'phishing':
-    case 'malicious': return <Shield className="h-5 w-5" />;
-    default:         return <FileText className="h-5 w-5" />;
-  }
-}
-
-function getThreatLabel(threat: string) {
-  const map: Record<string, string> = {
-    safe: 'SAFE', suspicious: 'SUSPICIOUS',
-    phishing: 'PHISHING', malicious: 'MALICIOUS',
-    invalid_input: 'INVALID INPUT', unable_to_analyze: 'UNABLE TO ANALYZE',
+// ── Label → visual style ──────────────────────────────────────────────────────
+function labelStyle(label: string) {
+  const l = label.toUpperCase();
+  if (l === 'SAFE')
+    return {
+      text:   'text-emerald-400',
+      border: 'border-emerald-500/40',
+      bg:     'bg-emerald-500/10',
+      bar:    'bg-emerald-500',
+      icon:   <ShieldCheck className="h-5 w-5" />,
+    };
+  if (l === 'PHISHING' || l === 'MALICIOUS')
+    return {
+      text:   'text-destructive',
+      border: 'border-destructive/40',
+      bg:     'bg-destructive/10',
+      bar:    'bg-destructive',
+      icon:   <Shield className="h-5 w-5" />,
+    };
+  return {
+    text:   'text-amber-400',
+    border: 'border-amber-500/40',
+    bg:     'bg-amber-500/10',
+    bar:    'bg-amber-500',
+    icon:   <AlertTriangle className="h-5 w-5" />,
   };
-  return map[threat] ?? threat.toUpperCase();
 }
 
-function getRiskLevel(score: number) {
-  if (score >= 65) return 'High Risk';
-  if (score >= 45) return 'Medium Risk';
-  return 'Low Risk';
+function historyStyle(threat: string) {
+  switch (threat) {
+    case 'safe':     return 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
+    case 'phishing':
+    case 'malicious': return 'text-destructive border-destructive/30 bg-destructive/10';
+    default:          return 'text-amber-400 border-amber-500/30 bg-amber-500/10';
+  }
 }
 
-// ── Inline result panel ───────────────────────────────────────────────────────
-
-function EmailScanResultPanel({ result }: { result: EmailScanResult }) {
-  const colorClass = getThreatColor(result.threat);
-  const barColor   = getThreatBarColor(result.threat);
-  // Threat score derived from score (0-100)
-  const threatScore = result.score;
+// ── Result panel ──────────────────────────────────────────────────────────────
+function EmailScanResultPanel({
+  result,
+  subject,
+}: {
+  result: AnalyzeResult;
+  subject: string;
+}) {
+  const style      = labelStyle(result.label);
+  const confidence = Math.round(result.confidence * 100);
 
   return (
     <motion.div
-      key={result.id}
+      key={subject + result.label}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
@@ -81,193 +84,160 @@ function EmailScanResultPanel({ result }: { result: EmailScanResult }) {
       className="rounded-xl border border-border bg-card overflow-hidden shadow-md"
     >
       {/* Header */}
-      <div className="flex items-start sm:items-center gap-4 px-6 py-4 border-b border-border bg-muted/30 flex-col sm:flex-row">
-        <div className={`flex items-center justify-center h-11 w-11 rounded-xl border ${colorClass} shrink-0`}>
-          {getThreatIcon(result.threat)}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 px-6 py-4 border-b border-border bg-muted/30">
+        <div className={`flex items-center justify-center h-11 w-11 rounded-xl border shrink-0 ${style.border} ${style.bg} ${style.text}`}>
+          {style.icon}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-mono text-sm font-medium truncate" title={result.subject}>
-            {result.subject}
-          </p>
+          <p className="font-mono text-sm font-semibold truncate" title={subject}>{subject}</p>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-semibold tracking-wider ${colorClass}`}>
-              {getThreatLabel(result.threat)}
+            <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-semibold tracking-wider ${style.border} ${style.bg} ${style.text}`}>
+              {result.label}
             </span>
-            <span className="text-xs text-muted-foreground font-mono">{getRiskLevel(threatScore)}</span>
           </div>
         </div>
         <div className="shrink-0 text-left sm:text-right">
-          <div className="text-2xl font-bold font-mono">{threatScore}<span className="text-sm text-muted-foreground">/100</span></div>
-          <div className="text-xs text-muted-foreground font-mono">Threat Score</div>
+          <div className="text-2xl font-bold font-mono tabular-nums">
+            {confidence}<span className="text-sm text-muted-foreground">%</span>
+          </div>
+          <div className="text-xs text-muted-foreground font-mono">Confidence</div>
         </div>
       </div>
 
       {/* Body */}
       <div className="px-6 py-5 space-y-5">
-        {/* Score bar */}
+        {/* Confidence bar */}
         <div className="space-y-1.5">
           <div className="flex justify-between text-xs font-mono text-muted-foreground">
-            <span>Risk Score</span><span>{threatScore} / 100</span>
+            <span>Model Confidence</span>
+            <span>{confidence}%</span>
           </div>
           <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
             <motion.div
-              className={`h-full rounded-full ${barColor}`}
+              className={`h-full rounded-full ${style.bar}`}
               initial={{ width: 0 }}
-              animate={{ width: `${threatScore}%` }}
+              animate={{ width: `${confidence}%` }}
               transition={{ duration: 0.9, ease: 'easeOut', delay: 0.1 }}
             />
           </div>
         </div>
 
-        {/* Detail grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Detection Status</p>
-              <p className="font-mono font-medium">Completed</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <XCircle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Risk Level</p>
-              <p className="font-mono font-medium">{getRiskLevel(threatScore)}</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Clock className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Scan Date & Time</p>
-              <p className="font-mono font-medium">{new Date(result.createdAt).toLocaleString()}</p>
-            </div>
-          </div>
-
-          {result.sender && (
-            <div className="flex items-start gap-3">
-              <Mail className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Sender</p>
-                <p className="font-mono font-medium truncate">{result.sender}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Indicators as threat categories */}
-          {result.indicators && result.indicators.length > 0 && (
-            <div className="flex items-start gap-3 sm:col-span-2">
-              <Tag className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Threat Indicators</p>
-                <div className="flex flex-wrap gap-1.5 mt-1">
-                  {result.indicators.map((ind) => (
-                    <span
-                      key={ind}
-                      className="text-xs px-2 py-0.5 rounded border border-destructive/30 bg-destructive/10 text-destructive font-mono uppercase tracking-wide"
-                    >
-                      {ind.replace(/-/g, ' ')}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* AI Analysis */}
-        {result.details && (
+        {/* Explanation — verbatim from backend */}
+        {result.explanation && (
           <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50 border border-border">
             <FileText className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
             <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide mb-1">AI Analysis</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/80">{result.details}</p>
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide mb-1">Explanation</p>
+              <p className="text-sm font-mono leading-relaxed text-foreground/80">{result.explanation}</p>
             </div>
           </div>
         )}
 
-        {/* Recommendations */}
-        {result.threat === 'phishing' || result.threat === 'malicious' ? (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-destructive/5 border border-destructive/20">
-            <Info className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-destructive font-mono uppercase tracking-wide mb-1">Recommendation</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/70">
-                Do not click any links or open attachments in this email. Mark as spam and report it to your security team immediately.
-              </p>
+        {/* Red flags — verbatim from backend */}
+        {result.red_flags.length > 0 && (
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+            <div className="w-full">
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide mb-2">Red Flags</p>
+              <div className="flex flex-wrap gap-2">
+                {result.red_flags.map((flag, i) => (
+                  <span
+                    key={i}
+                    className="text-xs px-2.5 py-1 rounded-md border border-destructive/30 bg-destructive/10 text-destructive font-mono"
+                  >
+                    {flag}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
-        ) : result.threat === 'suspicious' ? (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-chart-4/5 border border-chart-4/20">
-            <Info className="h-4 w-4 text-chart-4 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-chart-4 font-mono uppercase tracking-wide mb-1">Recommendation</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/70">
-                Exercise caution. Verify the sender's identity through a separate channel before taking any action.
-              </p>
+        )}
+
+        {/* VirusTotal — only if backend returned a value */}
+        {result.virustotal_detections !== null && (
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
+            <Shield className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div className="flex items-center justify-between w-full gap-2 flex-wrap">
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">VirusTotal Detections</p>
+              <span className={`text-sm font-bold font-mono tabular-nums ${result.virustotal_detections > 0 ? 'text-destructive' : 'text-emerald-400'}`}>
+                {result.virustotal_detections}
+              </span>
             </div>
           </div>
-        ) : result.threat === 'safe' ? (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
-            <ShieldCheck className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-primary font-mono uppercase tracking-wide mb-1">Recommendation</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/70">
-                No threats detected. This email appears legitimate based on available indicators.
-              </p>
-            </div>
-          </div>
-        ) : null}
+        )}
       </div>
     </motion.div>
   );
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
-
+// ── Main component ─────────────────────────────────────────────────────────────
 export default function ScanEmail() {
   const { user } = useAuth();
-  const [subject, setSubject] = useState('');
-  const [sender, setSender] = useState('');
-  const [body, setBody] = useState('');
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [latestResult, setLatestResult] = useState<EmailScanResult | null>(null);
+
+  const [subject, setSubject]     = useState('');
+  const [sender, setSender]       = useState('');
+  const [body, setBody]           = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult]       = useState<AnalyzeResult | null>(null);
+  const [scannedSubject, setScannedSubject] = useState('');
 
   const { data: history, isLoading: historyLoading } = useGetEmailScanHistory(
     { userId: user?.id, limit: 10 },
-    { query: { enabled: !!user?.id } as any }
+    { query: { enabled: !!user?.id } as any },
   );
 
-  const scanEmailMutation = useScanEmail({
-    mutation: {
-      onSuccess: (data: EmailScanResult) => {
-        setLatestResult(data);
-        setSubject('');
-        setSender('');
-        setBody('');
-        queryClient.invalidateQueries({
-          queryKey: getGetEmailScanHistoryQueryKey({ userId: user?.id, limit: 10 }),
-        });
-      },
-      onError: (err: any) => {
-        toast({
-          title: 'Scan Failed',
-          description: err?.message || 'An error occurred during scanning.',
-          variant: 'destructive',
-        });
-      },
-    },
-  });
+  // Clear stale result the moment the user edits any field
+  const clearResult = () => { if (result) setResult(null); };
 
-  const handleScan = (e: React.FormEvent) => {
+  const handleClear = () => {
+    setSubject('');
+    setSender('');
+    setBody('');
+    setResult(null);
+  };
+
+  const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject || !body) return;
-    setLatestResult(null);
-    scanEmailMutation.mutate({
-      data: { subject, body, sender: sender || null, userId: user?.id },
-    });
+    if (!subject.trim() || !body.trim()) return;
+
+    // Build the email_text the FastAPI endpoint expects
+    const parts: string[] = [];
+    if (subject.trim()) parts.push(`Subject: ${subject.trim()}`);
+    if (sender.trim())  parts.push(`From: ${sender.trim()}`);
+    parts.push('');  // blank line between headers and body
+    parts.push(body.trim());
+    const email_text = parts.join('\n');
+
+    // Clear previous result immediately — never reuse old data
+    setResult(null);
+    setIsLoading(true);
+    setScannedSubject(subject.trim());
+
+    try {
+      const res = await fetch(`${RENDER_API}/analyze-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email_text }),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`Backend returned ${res.status}: ${errBody}`);
+      }
+
+      const data: AnalyzeResult = await res.json();
+      // Replace state entirely with the latest response
+      setResult(data);
+    } catch (err: any) {
+      toast({
+        title: 'Scan Failed',
+        description: err?.message ?? 'Could not reach the analysis backend.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -275,28 +245,41 @@ export default function ScanEmail() {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight font-mono">Email Payload Scanner</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Analyze email contents and headers for social engineering and malicious intent.
+          Analyze email contents for phishing and social engineering indicators.
         </p>
       </div>
 
-      {/* ── Scan input ── */}
+      {/* ── Input form ── */}
       <Card className="border-border shadow-md">
-        <CardHeader>
-          <CardTitle className="font-mono">New Email Scan</CardTitle>
-          <CardDescription>Paste raw email content for heuristic analysis.</CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <CardTitle className="font-mono">New Email Scan</CardTitle>
+            <CardDescription>Paste the email subject and body for analysis.</CardDescription>
+          </div>
+          {(subject || sender || body || result) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClear}
+              className="font-mono text-xs text-muted-foreground gap-1 shrink-0"
+            >
+              <X className="h-3.5 w-3.5" /> Clear
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <form onSubmit={handleScan} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="sender">Sender (Optional)</Label>
+                <Label htmlFor="sender">Sender (optional)</Label>
                 <Input
                   id="sender"
-                  placeholder="admin@paypal-support-update.com"
+                  placeholder="support@paypal-secure.tk"
                   className="font-mono bg-background"
                   value={sender}
-                  onChange={(e) => setSender(e.target.value)}
-                  disabled={scanEmailMutation.isPending}
+                  onChange={(e) => { setSender(e.target.value); clearResult(); }}
+                  disabled={isLoading}
+                  autoComplete="off"
                 />
               </div>
               <div className="space-y-2">
@@ -306,22 +289,23 @@ export default function ScanEmail() {
                   placeholder="URGENT: Your account has been restricted"
                   className="font-mono bg-background"
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  disabled={scanEmailMutation.isPending}
+                  onChange={(e) => { setSubject(e.target.value); clearResult(); }}
+                  disabled={isLoading}
                   required
+                  autoComplete="off"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="body">Email Body / Raw Source *</Label>
+              <Label htmlFor="body">Email Body *</Label>
               <Textarea
                 id="body"
-                placeholder="Dear user, please click the link below to verify your identity..."
+                placeholder="Paste the email body here…"
                 className="min-h-[140px] font-mono bg-background resize-y"
                 value={body}
-                onChange={(e) => setBody(e.target.value)}
-                disabled={scanEmailMutation.isPending}
+                onChange={(e) => { setBody(e.target.value); clearResult(); }}
+                disabled={isLoading}
                 required
               />
             </div>
@@ -329,15 +313,15 @@ export default function ScanEmail() {
             <div className="flex justify-end">
               <Button
                 type="submit"
-                disabled={!subject || !body || scanEmailMutation.isPending}
+                disabled={!subject.trim() || !body.trim() || isLoading}
                 className="w-full sm:w-auto font-mono"
               >
-                {scanEmailMutation.isPending ? (
+                {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
                   <Mail className="h-4 w-4 mr-2" />
                 )}
-                Analyze Payload
+                {isLoading ? 'Analyzing…' : 'Analyze'}
               </Button>
             </div>
           </form>
@@ -345,33 +329,33 @@ export default function ScanEmail() {
       </Card>
 
       {/* ── Loading state ── */}
-      {scanEmailMutation.isPending && (
+      {isLoading && (
         <Card className="border-border border-dashed">
           <div className="flex flex-col items-center justify-center p-10 text-center text-muted-foreground gap-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="font-mono text-sm">Analyzing email — running phishing indicator detection…</p>
+            <p className="font-mono text-sm">Analyzing email — contacting threat detection backend…</p>
           </div>
         </Card>
       )}
 
-      {/* ── Immediate result ── */}
+      {/* ── Live result — only what the backend returned ── */}
       <AnimatePresence mode="wait">
-        {latestResult && !scanEmailMutation.isPending && (
+        {result && !isLoading && (
           <div className="space-y-3">
             <h2 className="text-xl font-bold font-mono">Scan Result</h2>
-            <EmailScanResultPanel result={latestResult} />
+            <EmailScanResultPanel result={result} subject={scannedSubject} />
           </div>
         )}
       </AnimatePresence>
 
-      {/* ── Recent scan history ── */}
+      {/* ── Email scan history from Supabase ── */}
       <div className="space-y-4">
         <h2 className="text-xl font-bold font-mono">Recent Email Scans</h2>
 
         {historyLoading ? (
           <div className="space-y-3 animate-pulse">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-24 bg-card rounded-lg border border-border" />
+              <div key={i} className="h-20 bg-card rounded-lg border border-border" />
             ))}
           </div>
         ) : history && history.length > 0 ? (
@@ -379,28 +363,21 @@ export default function ScanEmail() {
             {history.map((scan) => (
               <Card key={scan.id} className="border-border overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center p-4 gap-3">
-                  <div className={`flex items-center justify-center h-10 w-10 rounded-lg border ${getThreatColor(scan.threat)} shrink-0`}>
-                    {getThreatIcon(scan.threat)}
-                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span className="font-mono text-sm font-medium truncate" title={scan.subject}>
                         {scan.subject}
                       </span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full border uppercase tracking-wider font-mono shrink-0 ${getThreatColor(scan.threat)}`}>
-                        {getThreatLabel(scan.threat)}
+                      <span className={`text-xs px-2 py-0.5 rounded-full border uppercase tracking-wider font-mono shrink-0 ${historyStyle(scan.threat)}`}>
+                        {scan.threat}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono flex-wrap">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono flex-wrap">
                       {scan.sender && <span className="truncate">From: {scan.sender}</span>}
-                      <span>
-                        Score:{' '}
-                        <strong className={scan.score > 65 ? 'text-destructive' : scan.score > 45 ? 'text-chart-4' : 'text-primary'}>
-                          {scan.score}/100
-                        </strong>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {new Date(scan.createdAt).toLocaleString()}
                       </span>
-                      <span>{getRiskLevel(scan.score)}</span>
-                      <span>{new Date(scan.createdAt).toLocaleString()}</span>
                     </div>
                   </div>
                 </div>

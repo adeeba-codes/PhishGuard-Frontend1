@@ -24,7 +24,7 @@ timeoutMs = 20000
 [userenv.shared]
 VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhenlkdGRzdGplc2Zxb2VjYmhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0NDM0MzksImV4cCI6MjA5NTAxOTQzOX0.jnBcCgzf0gWt-5R-QL_pcgPE8C1kAcCu5G0i96nSCts"
 VITE_SUPABASE_URL = "https://fazydtdstjesfqoecbhl.supabase.co"
-VITE_API_URL = "https://phishguard-nz0n.onrender.com"
+VITE_API_URL = "https://phishguard-backend-z9ce.onrender.com"
 
 [nix]
 channel = "stable-25_05"

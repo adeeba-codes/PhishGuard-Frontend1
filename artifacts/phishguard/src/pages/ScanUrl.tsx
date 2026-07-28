@@ -1,212 +1,165 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
-import { useScanUrl, useGetUrlScanHistory } from '@workspace/api-client-react';
-import type { ScanResult } from '@workspace/api-client-react';
-import { getGetUrlScanHistoryQueryKey } from '@workspace/api-client-react';
+import { useGetUrlScanHistory } from '@workspace/api-client-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Shield, Loader2, ExternalLink, AlertTriangle, ShieldCheck,
-  Search, Clock, Tag, FileText, CheckCircle2, XCircle, Info,
+  Shield, ShieldCheck, AlertTriangle, Loader2, ExternalLink,
+  Search, Clock, ShieldAlert, Globe,
 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 
-// ── Helpers ────────────────────────────────────────────────────────────────────
-
-function getThreatColor(threat: string) {
-  switch (threat) {
-    case 'safe':         return 'text-primary border-primary bg-primary/10';
-    case 'suspicious':   return 'text-chart-4 border-chart-4 bg-chart-4/10';
-    case 'malicious':
-    case 'phishing':     return 'text-destructive border-destructive bg-destructive/10';
-    case 'invalid_input':
-    case 'unable_to_analyze':
-    default:             return 'text-muted-foreground border-muted-foreground bg-muted';
-  }
+// ── FastAPI response type ──────────────────────────────────────────────────────
+interface AnalyzeResult {
+  label: string;
+  confidence: number;
+  red_flags: string[];
+  explanation: string;
+  virustotal_detections: number | null;
 }
 
-function getThreatBarColor(threat: string) {
-  switch (threat) {
-    case 'safe':       return 'bg-primary';
-    case 'suspicious': return 'bg-chart-4';
-    case 'malicious':
-    case 'phishing':   return 'bg-destructive';
-    default:           return 'bg-muted-foreground';
-  }
-}
+// ── Backend URL (set via VITE_API_URL env var) ────────────────────────────────
+const RENDER_API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
+  ?? 'https://phishguard-backend-z9ce.onrender.com';
 
-function getThreatIcon(threat: string) {
-  switch (threat) {
-    case 'safe':     return <ShieldCheck className="h-5 w-5" />;
-    case 'suspicious': return <AlertTriangle className="h-5 w-5" />;
-    case 'malicious':
-    case 'phishing': return <Shield className="h-5 w-5" />;
-    default:         return <Search className="h-5 w-5" />;
-  }
-}
-
-function getThreatLabel(threat: string) {
-  const map: Record<string, string> = {
-    safe: 'SAFE',
-    suspicious: 'SUSPICIOUS',
-    phishing: 'PHISHING',
-    malicious: 'MALICIOUS',
-    invalid_input: 'INVALID INPUT',
-    unable_to_analyze: 'UNABLE TO ANALYZE',
+// ── Label → visual style ──────────────────────────────────────────────────────
+function labelStyle(label: string) {
+  const l = label.toUpperCase();
+  if (l === 'SAFE')
+    return {
+      text:   'text-emerald-400',
+      border: 'border-emerald-500/40',
+      bg:     'bg-emerald-500/10',
+      bar:    'bg-emerald-500',
+      icon:   <ShieldCheck className="h-5 w-5" />,
+    };
+  if (l === 'PHISHING' || l === 'MALICIOUS')
+    return {
+      text:   'text-destructive',
+      border: 'border-destructive/40',
+      bg:     'bg-destructive/10',
+      bar:    'bg-destructive',
+      icon:   <Shield className="h-5 w-5" />,
+    };
+  // SUSPICIOUS, SPAM, UNKNOWN, etc.
+  return {
+    text:   'text-amber-400',
+    border: 'border-amber-500/40',
+    bg:     'bg-amber-500/10',
+    bar:    'bg-amber-500',
+    icon:   <AlertTriangle className="h-5 w-5" />,
   };
-  return map[threat] ?? threat.toUpperCase();
 }
 
-function getRiskLevel(score: number): string {
-  if (score >= 70) return 'High Risk';
-  if (score >= 40) return 'Medium Risk';
-  return 'Low Risk';
+// ── History label style (threat field from Supabase) ─────────────────────────
+function historyStyle(threat: string) {
+  switch (threat) {
+    case 'safe':
+      return 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
+    case 'phishing':
+    case 'malicious':
+      return 'text-destructive border-destructive/30 bg-destructive/10';
+    default:
+      return 'text-amber-400 border-amber-500/30 bg-amber-500/10';
+  }
 }
 
-// ── Inline Result Panel ────────────────────────────────────────────────────────
-
-function ScanResultPanel({ result }: { result: ScanResult }) {
-  const colorClass = getThreatColor(result.threat);
-  const barColor   = getThreatBarColor(result.threat);
+// ── Result panel ──────────────────────────────────────────────────────────────
+function ScanResultPanel({ result, url }: { result: AnalyzeResult; url: string }) {
+  const style       = labelStyle(result.label);
+  const confidence  = Math.round(result.confidence * 100);
 
   return (
     <motion.div
-      key={result.id}
+      key={url + result.label}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
       className="rounded-xl border border-border bg-card overflow-hidden shadow-md"
     >
-      {/* Header strip */}
-      <div className={`flex items-center gap-4 px-6 py-4 border-b border-border bg-muted/30`}>
-        <div className={`flex items-center justify-center h-11 w-11 rounded-xl border ${colorClass} shrink-0`}>
-          {getThreatIcon(result.threat)}
+      {/* Header */}
+      <div className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 px-6 py-4 border-b border-border bg-muted/30`}>
+        <div className={`flex items-center justify-center h-11 w-11 rounded-xl border shrink-0 ${style.border} ${style.bg} ${style.text}`}>
+          {style.icon}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-mono text-sm font-semibold truncate" title={result.url}>
-            {result.url}
-          </p>
-          <div className="flex items-center gap-2 mt-1">
-            <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-semibold tracking-wider ${colorClass}`}>
-              {getThreatLabel(result.threat)}
-            </span>
-            <span className="text-xs text-muted-foreground font-mono">
-              {getRiskLevel(result.score)}
+          <p className="font-mono text-sm font-semibold truncate" title={url}>{url}</p>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-semibold tracking-wider ${style.border} ${style.bg} ${style.text}`}>
+              {result.label}
             </span>
           </div>
         </div>
-        <div className="shrink-0 text-right">
-          <div className="text-2xl font-bold font-mono">{result.score}<span className="text-sm text-muted-foreground">/100</span></div>
-          <div className="text-xs text-muted-foreground font-mono">Threat Score</div>
+        <div className="shrink-0 text-left sm:text-right">
+          <div className="text-2xl font-bold font-mono tabular-nums">
+            {confidence}<span className="text-sm text-muted-foreground">%</span>
+          </div>
+          <div className="text-xs text-muted-foreground font-mono">Confidence</div>
         </div>
       </div>
 
       {/* Body */}
       <div className="px-6 py-5 space-y-5">
-        {/* Score bar */}
+        {/* Confidence bar */}
         <div className="space-y-1.5">
           <div className="flex justify-between text-xs font-mono text-muted-foreground">
-            <span>Risk Score</span>
-            <span>{result.score} / 100</span>
+            <span>Model Confidence</span>
+            <span>{confidence}%</span>
           </div>
           <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
             <motion.div
-              className={`h-full rounded-full ${barColor}`}
+              className={`h-full rounded-full ${style.bar}`}
               initial={{ width: 0 }}
-              animate={{ width: `${result.score}%` }}
+              animate={{ width: `${confidence}%` }}
               transition={{ duration: 0.9, ease: 'easeOut', delay: 0.1 }}
             />
           </div>
         </div>
 
-        {/* Detail grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          {/* Detection Status */}
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+        {/* Explanation — verbatim from backend */}
+        {result.explanation && (
+          <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50 border border-border">
+            <Globe className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
             <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Detection Status</p>
-              <p className="font-mono font-medium capitalize">{result.status}</p>
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide mb-1">Explanation</p>
+              <p className="text-sm font-mono leading-relaxed text-foreground/80">{result.explanation}</p>
             </div>
           </div>
+        )}
 
-          {/* Risk Level */}
+        {/* Red flags — verbatim from backend */}
+        {result.red_flags.length > 0 && (
           <div className="flex items-start gap-3">
-            <XCircle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Risk Level</p>
-              <p className="font-mono font-medium">{getRiskLevel(result.score)}</p>
-            </div>
-          </div>
-
-          {/* Scan Date */}
-          <div className="flex items-start gap-3">
-            <Clock className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Scan Date & Time</p>
-              <p className="font-mono font-medium">{new Date(result.createdAt).toLocaleString()}</p>
-            </div>
-          </div>
-
-          {/* Threat Categories */}
-          {result.categories && result.categories.length > 0 && (
-            <div className="flex items-start gap-3">
-              <Tag className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">Threat Category</p>
-                <div className="flex flex-wrap gap-1.5 mt-1">
-                  {result.categories.map((cat) => (
-                    <span
-                      key={cat}
-                      className="text-xs px-2 py-0.5 rounded border border-destructive/30 bg-destructive/10 text-destructive font-mono uppercase tracking-wide"
-                    >
-                      {cat.replace(/-/g, ' ')}
-                    </span>
-                  ))}
-                </div>
+            <ShieldAlert className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+            <div className="w-full">
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide mb-2">Red Flags</p>
+              <div className="flex flex-wrap gap-2">
+                {result.red_flags.map((flag, i) => (
+                  <span
+                    key={i}
+                    className="text-xs px-2.5 py-1 rounded-md border border-destructive/30 bg-destructive/10 text-destructive font-mono"
+                  >
+                    {flag}
+                  </span>
+                ))}
               </div>
             </div>
-          )}
-        </div>
-
-        {/* AI Analysis */}
-        {result.details && (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50 border border-border">
-            <FileText className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide mb-1">AI Analysis</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/80">{result.details}</p>
-            </div>
           </div>
         )}
 
-        {/* Recommendations */}
-        {result.threat !== 'safe' && (result.threat as string) !== 'invalid_input' && (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-chart-4/5 border border-chart-4/20">
-            <Info className="h-4 w-4 text-chart-4 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-chart-4 font-mono uppercase tracking-wide mb-1">Recommendation</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/70">
-                {result.threat === 'malicious' || result.threat === 'phishing'
-                  ? 'Do not visit this URL. Block it at your network perimeter and report it to your security team immediately.'
-                  : 'Exercise caution. Verify the URL source before proceeding and avoid entering any credentials.'}
-              </p>
-            </div>
-          </div>
-        )}
-        {result.threat === 'safe' && (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
-            <ShieldCheck className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-primary font-mono uppercase tracking-wide mb-1">Recommendation</p>
-              <p className="text-sm font-mono leading-relaxed text-foreground/70">
-                No immediate threats detected. Continue normal browsing, but always remain cautious with unfamiliar links.
-              </p>
+        {/* VirusTotal detections — only shown when backend returns a value */}
+        {result.virustotal_detections !== null && (
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
+            <Shield className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div className="flex items-center justify-between w-full gap-2 flex-wrap">
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-wide">VirusTotal Detections</p>
+              <span className={`text-sm font-bold font-mono tabular-nums ${result.virustotal_detections > 0 ? 'text-destructive' : 'text-emerald-400'}`}>
+                {result.virustotal_detections}
+              </span>
             </div>
           </div>
         )}
@@ -215,118 +168,134 @@ function ScanResultPanel({ result }: { result: ScanResult }) {
   );
 }
 
-// ── Main Component ─────────────────────────────────────────────────────────────
-
+// ── Main component ─────────────────────────────────────────────────────────────
 export default function ScanUrl() {
   const { user } = useAuth();
-  const [url, setUrl] = useState('');
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [latestResult, setLatestResult] = useState<ScanResult | null>(null);
+
+  const [url, setUrl]               = useState('');
+  const [isLoading, setIsLoading]   = useState(false);
+  const [result, setResult]         = useState<AnalyzeResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
 
   const { data: history, isLoading: historyLoading } = useGetUrlScanHistory(
     { userId: user?.id, limit: 10 },
-    { query: { enabled: !!user?.id } as any }
+    { query: { enabled: !!user?.id } as any },
   );
 
-  const scanUrlMutation = useScanUrl({
-    mutation: {
-      onSuccess: (data: ScanResult) => {
-        setLatestResult(data);
-        setUrl('');
-        queryClient.invalidateQueries({
-          queryKey: getGetUrlScanHistoryQueryKey({ userId: user?.id, limit: 10 }),
-        });
-      },
-      onError: (err: any) => {
-        toast({
-          title: 'Scan Failed',
-          description: err?.message || 'An error occurred during scanning.',
-          variant: 'destructive',
-        });
-      },
-    },
-  });
+  // Clear stale result the moment the user edits the URL
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUrl(e.target.value);
+    if (result) setResult(null);
+  };
 
-  const handleScan = (e: React.FormEvent) => {
+  const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!url.trim()) return;
-    let formattedUrl = url.trim();
-    if (!/^https?:\/\//i.test(formattedUrl)) formattedUrl = `https://${formattedUrl}`;
-    setLatestResult(null);
-    scanUrlMutation.mutate({ data: { url: formattedUrl, userId: user?.id } });
+    const trimmed = url.trim();
+    if (!trimmed) return;
+
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
+    // Clear previous result immediately — never reuse old data
+    setResult(null);
+    setIsLoading(true);
+    setScannedUrl(normalized);
+
+    try {
+      const res = await fetch(`${RENDER_API}/analyze-url`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: normalized }),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`Backend returned ${res.status}: ${errBody}`);
+      }
+
+      const data: AnalyzeResult = await res.json();
+      // Replace state with the fresh response — no merging
+      setResult(data);
+    } catch (err: any) {
+      toast({
+        title: 'Scan Failed',
+        description: err?.message ?? 'Could not reach the analysis backend.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight font-mono">URL Scanner</h1>
-        <p className="text-muted-foreground mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight font-mono">URL Scanner</h1>
+        <p className="text-muted-foreground mt-1 text-sm">
           Analyze domains for phishing kits, malware, and credential harvesters.
         </p>
       </div>
 
-      {/* ── Scan input ── */}
+      {/* ── Input form ── */}
       <Card className="border-border shadow-md">
         <CardHeader>
           <CardTitle className="font-mono">New Scan Target</CardTitle>
-          <CardDescription>
-            Enter a URL to analyze for phishing and malicious indicators.
-          </CardDescription>
+          <CardDescription>Enter a URL to analyze for phishing and malicious indicators.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleScan} className="flex gap-4">
             <div className="flex-1">
               <Label htmlFor="url" className="sr-only">URL</Label>
               <div className="relative">
-                <ExternalLink className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <ExternalLink className="absolute left-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="url"
                   placeholder="https://suspicious-domain.com"
                   className="pl-10 font-mono bg-background"
                   value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  disabled={scanUrlMutation.isPending}
+                  onChange={handleUrlChange}
+                  disabled={isLoading}
+                  autoComplete="off"
                 />
               </div>
             </div>
             <Button
               type="submit"
-              disabled={!url.trim() || scanUrlMutation.isPending}
-              className="w-32 font-mono"
+              disabled={!url.trim() || isLoading}
+              className="w-32 font-mono shrink-0"
             >
-              {scanUrlMutation.isPending ? (
+              {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />
               ) : (
                 <Search className="h-4 w-4 mr-2" />
               )}
-              Analyze
+              {isLoading ? 'Scanning…' : 'Analyze'}
             </Button>
           </form>
         </CardContent>
       </Card>
 
       {/* ── Loading state ── */}
-      {scanUrlMutation.isPending && (
+      {isLoading && (
         <Card className="border-border border-dashed">
           <div className="flex flex-col items-center justify-center p-10 text-center text-muted-foreground gap-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="font-mono text-sm">Analyzing URL — running heuristic threat detection…</p>
+            <p className="font-mono text-sm">Analyzing URL — contacting threat detection backend…</p>
           </div>
         </Card>
       )}
 
-      {/* ── Immediate scan result ── */}
+      {/* ── Live result — only what the backend returned ── */}
       <AnimatePresence mode="wait">
-        {latestResult && !scanUrlMutation.isPending && (
+        {result && !isLoading && (
           <div className="space-y-3">
             <h2 className="text-xl font-bold font-mono">Scan Result</h2>
-            <ScanResultPanel result={latestResult} />
+            <ScanResultPanel result={result} url={scannedUrl} />
           </div>
         )}
       </AnimatePresence>
 
-      {/* ── Recent scan history ── */}
+      {/* ── Scan history from Supabase ── */}
       <div className="space-y-4">
         <h2 className="text-xl font-bold font-mono">Recent Scans</h2>
 
@@ -340,43 +309,19 @@ export default function ScanUrl() {
           <div className="grid gap-3">
             {history.map((scan) => (
               <Card key={scan.id} className="border-border overflow-hidden">
-                <div className="flex flex-col sm:flex-row sm:items-center p-4 gap-4">
-                  <div
-                    className={`flex items-center justify-center h-12 w-12 rounded-lg border ${getThreatColor(scan.threat)} shrink-0`}
-                  >
-                    {getThreatIcon(scan.threat)}
-                  </div>
+                <div className="flex flex-col sm:flex-row sm:items-center p-4 gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span
-                        className="font-mono text-sm font-medium truncate"
-                        title={scan.url}
-                      >
+                      <span className="font-mono text-sm font-medium truncate" title={scan.url}>
                         {scan.url}
                       </span>
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded-full border uppercase tracking-wider font-mono shrink-0 ${getThreatColor(scan.threat)}`}
-                      >
-                        {getThreatLabel(scan.threat)}
+                      <span className={`text-xs px-2 py-0.5 rounded-full border uppercase tracking-wider font-mono shrink-0 ${historyStyle(scan.threat)}`}>
+                        {scan.threat}
                       </span>
                     </div>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono flex-wrap">
-                      <span>
-                        Score:{' '}
-                        <strong
-                          className={
-                            scan.score > 70
-                              ? 'text-destructive'
-                              : scan.score > 40
-                              ? 'text-chart-4'
-                              : 'text-primary'
-                          }
-                        >
-                          {scan.score}/100
-                        </strong>
-                      </span>
-                      <span>{getRiskLevel(scan.score)}</span>
-                      <span>{new Date(scan.createdAt).toLocaleString()}</span>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono flex-wrap">
+                      <Clock className="h-3 w-3" />
+                      {new Date(scan.createdAt).toLocaleString()}
                     </div>
                   </div>
                 </div>
