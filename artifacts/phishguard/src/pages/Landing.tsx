@@ -14,15 +14,17 @@ import { AnimatedContent } from '@/components/reactbits/AnimatedContent';
 import { LightPillar } from '@/components/reactbits/LightPillar';
 import { Aurora } from '@/components/reactbits/Aurora';
 
+// ── FastAPI backend URL ───────────────────────────────────────────────────────
+const RENDER_API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
+  ?? 'https://phishguard-backend-z9ce.onrender.com';
+
 // ── Types ────────────────────────────────────────────────────────────────────
 interface ScanResult {
-  id: string;
-  url: string;
-  threat: string;
-  score: number;
-  details?: string | null;
-  categories?: string[];
-  createdAt: string;
+  label: string;
+  confidence: number;
+  red_flags: string[];
+  explanation: string;
+  virustotal_detections: number | null;
 }
 
 // ── Feature bento items ──────────────────────────────────────────────────────
@@ -75,33 +77,21 @@ const ABOUT_FEATURES = [
 ];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function getThreatColor(threat: string) {
-  switch (threat) {
-    case 'safe': return { badge: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', bar: 'bg-emerald-500' };
-    case 'suspicious': return { badge: 'text-yellow-400 border-yellow-500/40 bg-yellow-500/10', bar: 'bg-yellow-500' };
-    case 'phishing':
-    case 'malicious': return { badge: 'text-red-400 border-red-500/40 bg-red-500/10', bar: 'bg-red-500' };
-    case 'invalid_input': return { badge: 'text-white/40 border-white/20 bg-white/5', bar: 'bg-white/20' };
-    default: return { badge: 'text-white/40 border-white/20 bg-white/5', bar: 'bg-white/20' };
-  }
+function getLabelStyle(label: string) {
+  const l = label.toUpperCase();
+  if (l === 'SAFE')
+    return { badge: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', bar: 'bg-emerald-500' };
+  if (l === 'PHISHING' || l === 'MALICIOUS')
+    return { badge: 'text-red-400 border-red-500/40 bg-red-500/10', bar: 'bg-red-500' };
+  // SUSPICIOUS, SPAM, etc.
+  return { badge: 'text-yellow-400 border-yellow-500/40 bg-yellow-500/10', bar: 'bg-yellow-500' };
 }
 
-function getThreatLabel(threat: string) {
-  const m: Record<string, string> = {
-    safe: 'SAFE', suspicious: 'SUSPICIOUS', phishing: 'PHISHING',
-    malicious: 'MALICIOUS', invalid_input: 'INVALID INPUT', unable_to_analyze: 'UNABLE TO ANALYZE',
-  };
-  return m[threat] ?? threat.toUpperCase();
-}
-
-function getThreatIcon(threat: string) {
-  switch (threat) {
-    case 'safe': return <ShieldCheck className="h-5 w-5 text-emerald-400" />;
-    case 'suspicious': return <AlertTriangle className="h-5 w-5 text-yellow-400" />;
-    case 'phishing':
-    case 'malicious': return <Shield className="h-5 w-5 text-red-400" />;
-    default: return <Search className="h-5 w-5 text-white/40" />;
-  }
+function getLabelIcon(label: string) {
+  const l = label.toUpperCase();
+  if (l === 'SAFE')     return <ShieldCheck className="h-5 w-5 text-emerald-400" />;
+  if (l === 'PHISHING' || l === 'MALICIOUS') return <Shield className="h-5 w-5 text-red-400" />;
+  return <AlertTriangle className="h-5 w-5 text-yellow-400" />;
 }
 
 // ── Cyber Shield Illustration ────────────────────────────────────────────────
@@ -250,10 +240,11 @@ function Navbar() {
 
 // ── Live Scanner Demo ─────────────────────────────────────────────────────────
 function ScannerDemo() {
-  const [url, setUrl] = useState('');
+  const [url, setUrl]         = useState('');
+  const [scannedUrl, setScannedUrl] = useState('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
-  const [error, setError] = useState('');
+  const [result, setResult]   = useState<ScanResult | null>(null);
+  const [error, setError]     = useState('');
 
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -264,14 +255,15 @@ function ScannerDemo() {
 
     let target = url.trim();
     if (!/^https?:\/\//i.test(target)) target = `https://${target}`;
+    setScannedUrl(target);
 
     try {
-      const res = await fetch('/api/scan/url', {
+      const res = await fetch(`${RENDER_API}/analyze-url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: target }),
       });
-      if (!res.ok) throw new Error('Scan failed');
+      if (!res.ok) throw new Error(`Backend returned ${res.status}`);
       const data: ScanResult = await res.json();
       setResult(data);
     } catch {
@@ -281,7 +273,7 @@ function ScannerDemo() {
     }
   };
 
-  const colors = result ? getThreatColor(result.threat) : null;
+  const style = result ? getLabelStyle(result.label) : null;
 
   return (
     <SpotlightCard
@@ -324,7 +316,7 @@ function ScannerDemo() {
         </div>
       )}
 
-      {result && colors && (
+      {result && style && (
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -333,66 +325,58 @@ function ScannerDemo() {
         >
           {/* Verdict row */}
           <div className="flex items-center gap-4 p-4 rounded-xl bg-black/30 border border-white/8">
-            <div className={`flex items-center justify-center h-12 w-12 rounded-xl border ${colors.badge} shrink-0`}>
-              {getThreatIcon(result.threat)}
+            <div className={`flex items-center justify-center h-12 w-12 rounded-xl border ${style.badge} shrink-0`}>
+              {getLabelIcon(result.label)}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-2">
-                <span className={`text-xs px-2.5 py-1 rounded-full border font-mono font-semibold tracking-widest ${colors.badge}`}>
-                  {getThreatLabel(result.threat)}
+                <span className={`text-xs px-2.5 py-1 rounded-full border font-mono font-semibold tracking-widest ${style.badge}`}>
+                  {result.label}
+                </span>
+                <span className="text-xs text-white/40 font-mono tabular-nums">
+                  {Math.round(result.confidence * 100)}% confidence
                 </span>
               </div>
-              <p className="text-xs text-white/40 font-mono truncate">{result.url}</p>
+              <p className="text-xs text-white/40 font-mono truncate">{scannedUrl}</p>
             </div>
           </div>
 
-          {/* Risk score bar */}
+          {/* Confidence bar */}
           <div className="space-y-2">
             <div className="flex justify-between text-xs font-mono text-white/50">
-              <span>Risk Score</span>
-              <span className="text-white font-bold">{result.score} / 100</span>
+              <span>Model Confidence</span>
+              <span className="text-white font-bold">{Math.round(result.confidence * 100)}%</span>
             </div>
             <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
               <motion.div
-                className={`h-full rounded-full ${colors.bar}`}
+                className={`h-full rounded-full ${style.bar}`}
                 initial={{ width: 0 }}
-                animate={{ width: `${result.score}%` }}
+                animate={{ width: `${Math.round(result.confidence * 100)}%` }}
                 transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
               />
             </div>
           </div>
 
-          {/* Analysis */}
-          {result.details && (
+          {/* Explanation — verbatim from backend */}
+          {result.explanation && (
             <p className="text-xs text-white/50 font-mono leading-relaxed bg-black/20 rounded-xl p-4 border border-white/5">
-              {result.details}
+              {result.explanation}
             </p>
           )}
 
-          {/* Red flags */}
-          {result.categories && result.categories.length > 0 && (
+          {/* Red flags — verbatim from backend */}
+          {result.red_flags.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {result.categories.map((cat) => (
+              {result.red_flags.map((flag, i) => (
                 <span
-                  key={cat}
-                  className="text-xs px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 font-mono uppercase tracking-wider"
+                  key={i}
+                  className="text-xs px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 font-mono"
                 >
-                  {cat.replace(/-/g, ' ')}
+                  {flag}
                 </span>
               ))}
             </div>
           )}
-
-          {/* Full report link */}
-          <Link href={`/scan/url/${result.id}`}>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full font-mono text-xs border-white/10 text-white/60 hover:text-white hover:border-emerald-500/30 hover:bg-emerald-500/5"
-            >
-              View Full Report <ChevronRight className="h-3 w-3 ml-2" />
-            </Button>
-          </Link>
         </motion.div>
       )}
     </SpotlightCard>
