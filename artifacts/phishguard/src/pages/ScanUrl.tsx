@@ -305,7 +305,7 @@ export default function ScanUrl() {
               <div key={i} className="h-20 bg-card rounded-lg border border-border" />
             ))}
           </div>
-        ) : history && history.length > 0 ? (
+        ) :Array.isArray(history) && history.length > 0 ?  (
           <div className="grid gap-3">
             {history.map((scan) => (
               <Card key={scan.id} className="border-border overflow-hidden">
