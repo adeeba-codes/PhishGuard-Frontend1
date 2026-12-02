@@ -55,4 +55,5 @@ dist/
 .cache/
 .local/
 .agents/
-artifacts/
+artifacts/api-server/
+artifacts/mockup-sandbox/
