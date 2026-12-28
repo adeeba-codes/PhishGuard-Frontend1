@@ -1,9 +1,8 @@
-import { useState, useMemo } from 'react';
-import { useGetUrlScanHistory, useGetEmailScanHistory } from '@workspace/api-client-react';
+
+import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   ShieldCheck,
-  ShieldAlert,
   ShieldX,
   Link as LinkIcon,
   Mail,
@@ -17,14 +16,31 @@ import { Badge } from '@/components/ui/badge';
 import { AnimatedContent } from '@/components/reactbits/AnimatedContent';
 import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// Backend URL
+const RENDER_API =
+  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
+  'https://phishguard-backend-z9ce.onrender.com';
+
+// Backend response type
+interface BackendScan {
+  id: string;
+  input_type: string;
+  input_preview: string;
+  label: string;
+  confidence: number;
+  red_flags: string[];
+  explanation: string;
+  scanned_at: string;
+}
+
+// Types
 type ThreatLevel = 'safe' | 'suspicious' | 'malicious' | 'phishing' | 'unknown';
 type FilterType = 'all' | 'url' | 'email';
 
 interface UrlEntry {
   kind: 'url';
   id: string;
-  target: string;       // url
+  target: string;
   threat: ThreatLevel;
   score: number;
   categories?: string[];
@@ -35,7 +51,7 @@ interface UrlEntry {
 interface EmailEntry {
   kind: 'email';
   id: string;
-  target: string;       // subject
+  target: string;
   sender?: string | null;
   threat: ThreatLevel;
   score: number;
@@ -46,7 +62,7 @@ interface EmailEntry {
 
 type HistoryEntry = UrlEntry | EmailEntry;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Threat styles
 function threatMeta(threat: ThreatLevel) {
   switch (threat) {
     case 'safe':
@@ -57,6 +73,7 @@ function threatMeta(threat: ThreatLevel) {
         bar: 'bg-emerald-500',
         dot: 'bg-emerald-400',
       };
+
     case 'suspicious':
       return {
         label: 'Suspicious',
@@ -65,6 +82,7 @@ function threatMeta(threat: ThreatLevel) {
         bar: 'bg-amber-500',
         dot: 'bg-amber-400',
       };
+
     case 'malicious':
     case 'phishing':
       return {
@@ -74,6 +92,7 @@ function threatMeta(threat: ThreatLevel) {
         bar: 'bg-red-500',
         dot: 'bg-red-400',
       };
+
     default:
       return {
         label: 'Unknown',
@@ -85,14 +104,25 @@ function threatMeta(threat: ThreatLevel) {
   }
 }
 
+// Date formatting
 function formatDate(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) +
+
+  return (
+    d.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }) +
     ' · ' +
-    d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    d.toLocaleTimeString(undefined, {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  );
 }
 
-// ── Card ──────────────────────────────────────────────────────────────────────
+// History card
 function HistoryCard({ entry }: { entry: HistoryEntry }) {
   const meta = threatMeta(entry.threat);
 
@@ -108,7 +138,7 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
     >
       <div className="p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-start gap-3 justify-between">
-          {/* Left: icon + target */}
+
           <div className="flex items-start gap-3 min-w-0">
             <div className="shrink-0 mt-0.5 p-2 rounded-lg bg-secondary text-secondary-foreground">
               {entry.kind === 'url' ? (
@@ -117,6 +147,7 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
                 <Mail className="h-4 w-4" />
               )}
             </div>
+
             <div className="min-w-0">
               <p
                 className="text-sm font-mono font-medium truncate text-foreground"
@@ -124,25 +155,27 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
               >
                 {entry.target}
               </p>
+
               {entry.kind === 'email' && entry.sender && (
                 <p className="text-xs text-muted-foreground font-mono mt-0.5 truncate">
                   From: {entry.sender}
                 </p>
               )}
+
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                {/* Type pill */}
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border bg-secondary text-muted-foreground uppercase tracking-wider">
                   {entry.kind === 'url' ? 'URL' : 'Email'}
                 </span>
-                {/* Tags */}
-                {tags.slice(0, 3).map((t) => (
+
+                {tags.slice(0, 3).map((tag, index) => (
                   <span
-                    key={t}
+                    key={`${tag}-${index}`}
                     className="text-[10px] font-mono text-muted-foreground/60"
                   >
-                    #{t}
+                    #{tag}
                   </span>
                 ))}
+
                 {tags.length > 3 && (
                   <span className="text-[10px] font-mono text-muted-foreground/40">
                     +{tags.length - 3} more
@@ -152,7 +185,6 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
             </div>
           </div>
 
-          {/* Right: threat badge + score */}
           <div className="flex sm:flex-col items-center sm:items-end gap-3 sm:gap-2 shrink-0">
             <Badge
               variant="outline"
@@ -160,22 +192,24 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
             >
               {meta.label}
             </Badge>
-            {/* Score bar */}
+
             <div className="flex items-center gap-2">
               <div className="w-20 h-1.5 rounded-full bg-secondary overflow-hidden">
                 <div
                   className={`h-full rounded-full ${meta.bar}`}
-                  style={{ width: `${entry.score}%` }}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, entry.score))}%`,
+                  }}
                 />
               </div>
+
               <span className="text-[11px] font-mono text-muted-foreground tabular-nums w-8 text-right">
-                {entry.score}
+                {entry.score}%
               </span>
             </div>
           </div>
         </div>
 
-        {/* Timestamp */}
         <div className="flex items-center gap-1.5 mt-3 text-[10px] font-mono text-muted-foreground/50">
           <Clock className="h-3 w-3" />
           {formatDate(entry.createdAt)}
@@ -185,103 +219,174 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
   );
 }
 
-// ── Skeleton ──────────────────────────────────────────────────────────────────
+// Loading skeleton
 function HistorySkeleton() {
   return (
     <div className="space-y-3 animate-pulse">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-28 rounded-xl border border-border bg-card" />
+        <div
+          key={i}
+          className="h-28 rounded-xl border border-border bg-card"
+        />
       ))}
     </div>
   );
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+// Filters
 const FILTERS: { value: FilterType; label: string }[] = [
-  { value: 'all',   label: 'All' },
-  { value: 'url',   label: 'URL' },
+  { value: 'all', label: 'All' },
+  { value: 'url', label: 'URL' },
   { value: 'email', label: 'Email' },
 ];
 
+// Main page
 export default function ScanHistory() {
   const { user } = useAuth();
-  const [filter, setFilter]   = useState<FilterType>('all');
-  const [search, setSearch]   = useState('');
 
-  const { data: urlHistory, isLoading: urlLoading } = useGetUrlScanHistory(
-    { userId: user?.id, limit: 200 },
-    { query: { enabled: !!user?.id } as any },
-  );
+  const [filter, setFilter] = useState<FilterType>('all');
+  const [search, setSearch] = useState('');
+  const [scans, setScans] = useState<BackendScan[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const { data: emailHistory, isLoading: emailLoading } = useGetEmailScanHistory(
-    { userId: user?.id, limit: 200 },
-    { query: { enabled: !!user?.id } as any },
-  );
+  // Fetch history from FastAPI / Supabase
+  useEffect(() => {
+    if (!user?.id) {
+      setScans([]);
+      setIsLoading(false);
+      return;
+    }
 
-  const isLoading = urlLoading || emailLoading;
+    let cancelled = false;
 
-  // Merge + normalise
+    const fetchHistory = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const response = await fetch(
+          `${RENDER_API}/history/${encodeURIComponent(user.id)}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`History request failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          setScans(Array.isArray(data.scans) ? data.scans : []);
+        }
+      } catch (err) {
+        console.error('Failed to load scan history:', err);
+
+        if (!cancelled) {
+          setError('Unable to load scan history. Please try again.');
+          setScans([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchHistory();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  // Convert backend data into UI entries
   const allEntries = useMemo<HistoryEntry[]>(() => {
-    const urls: UrlEntry[] = (urlHistory ?? []).map((s) => ({
-      kind: 'url',
-      id: s.id,
-      target: s.url,
-      threat: s.threat as ThreatLevel,
-      score: s.score,
-      categories: s.categories,
-      details: s.details,
-      createdAt: s.createdAt,
-    }));
+    return scans
+      .map((scan): HistoryEntry => {
+        const kind =
+          scan.input_type?.toLowerCase() === 'email' ? 'email' : 'url';
 
-    const emails: EmailEntry[] = (emailHistory ?? []).map((s) => ({
-      kind: 'email',
-      id: s.id,
-      target: s.subject,
-      sender: s.sender,
-      threat: s.threat as ThreatLevel,
-      score: s.score,
-      indicators: s.indicators,
-      details: s.details,
-      createdAt: s.createdAt,
-    }));
+        const threatValue = scan.label?.toLowerCase();
 
-    return [...urls, ...emails].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-  }, [urlHistory, emailHistory]);
+        const threat: ThreatLevel = (
+          ['safe', 'suspicious', 'malicious', 'phishing'].includes(threatValue)
+            ? threatValue
+            : 'unknown'
+        ) as ThreatLevel;
+
+        const common = {
+          id: scan.id,
+          threat,
+          score: Math.round(Number(scan.confidence) * 100),
+          details: scan.explanation,
+          createdAt: scan.scanned_at,
+        };
+
+        if (kind === 'email') {
+          return {
+            ...common,
+            kind: 'email',
+            target: scan.input_preview || 'Email scan',
+            indicators: scan.red_flags ?? [],
+          };
+        }
+
+        return {
+          ...common,
+          kind: 'url',
+          target: scan.input_preview || 'URL scan',
+          categories: scan.red_flags ?? [],
+        };
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() -
+          new Date(a.createdAt).getTime()
+      );
+  }, [scans]);
 
   // Filter by type
   const typeFiltered = useMemo(
     () =>
       filter === 'all'
         ? allEntries
-        : allEntries.filter((e) => e.kind === filter),
-    [allEntries, filter],
+        : allEntries.filter((entry) => entry.kind === filter),
+    [allEntries, filter]
   );
 
-  // Filter by search
+  // Search
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
+
     if (!q) return typeFiltered;
-    return typeFiltered.filter((e) => {
-      const base = e.target.toLowerCase() + ' ' + (e.threat ?? '');
+
+    return typeFiltered.filter((entry) => {
+      const base = entry.target.toLowerCase() + ' ' + entry.threat;
+
       const extra =
-        e.kind === 'url'
-          ? (e.categories ?? []).join(' ')
-          : (e.sender ?? '') + ' ' + (e.indicators ?? []).join(' ');
-      return (base + ' ' + extra).includes(q);
+        entry.kind === 'url'
+          ? (entry.categories ?? []).join(' ')
+          : (entry.sender ?? '') +
+            ' ' +
+            (entry.indicators ?? []).join(' ');
+
+      return (base + ' ' + extra).toLowerCase().includes(q);
     });
   }, [typeFiltered, search]);
 
-  // Counts for tab labels
-  const urlCount   = allEntries.filter((e) => e.kind === 'url').length;
-  const emailCount = allEntries.filter((e) => e.kind === 'email').length;
+  // Counts
+  const urlCount = allEntries.filter(
+    (entry) => entry.kind === 'url'
+  ).length;
 
-  const countFor = (v: FilterType) => {
-    if (v === 'all')   return allEntries.length;
-    if (v === 'url')   return urlCount;
-    if (v === 'email') return emailCount;
-    return 0;
+  const emailCount = allEntries.filter(
+    (entry) => entry.kind === 'email'
+  ).length;
+
+  const countFor = (value: FilterType) => {
+    if (value === 'all') return allEntries.length;
+    if (value === 'url') return urlCount;
+    return emailCount;
   };
 
   return (
@@ -292,6 +397,7 @@ export default function ScanHistory() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight font-mono">
             Scan History
           </h1>
+
           <p className="text-muted-foreground mt-1 text-sm">
             All previous URL and email scans, sorted by newest first.
           </p>
@@ -301,7 +407,6 @@ export default function ScanHistory() {
       {/* Controls */}
       <AnimatedContent direction="up" distance={16} duration={0.5} delay={0.05}>
         <div className="flex flex-col sm:flex-row gap-3">
-          {/* Type filter tabs */}
           <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-card self-start">
             {FILTERS.map(({ value, label }) => (
               <button
@@ -314,8 +419,13 @@ export default function ScanHistory() {
                 }`}
               >
                 {label}
+
                 {!isLoading && (
-                  <span className={`ml-1.5 tabular-nums ${filter === value ? 'opacity-70' : 'opacity-40'}`}>
+                  <span
+                    className={`ml-1.5 tabular-nums ${
+                      filter === value ? 'opacity-70' : 'opacity-40'
+                    }`}
+                  >
                     {countFor(value)}
                   </span>
                 )}
@@ -323,9 +433,9 @@ export default function ScanHistory() {
             ))}
           </div>
 
-          {/* Search */}
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+
             <Input
               placeholder="Search by URL, subject, sender, or tag…"
               className="pl-9 font-mono bg-background border-border text-sm"
@@ -336,10 +446,15 @@ export default function ScanHistory() {
         </div>
       </AnimatedContent>
 
-      {/* List */}
+      {/* History list */}
       <AnimatedContent direction="up" distance={16} duration={0.5} delay={0.1}>
         {isLoading ? (
           <HistorySkeleton />
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-xl text-muted-foreground">
+            <AlertTriangle className="h-10 w-10 mb-4 opacity-40" />
+            <p className="font-mono text-sm">{error}</p>
+          </div>
         ) : visible.length > 0 ? (
           <div className="space-y-3">
             {visible.map((entry, idx) => (
@@ -357,8 +472,11 @@ export default function ScanHistory() {
         ) : (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-xl text-muted-foreground">
             <ShieldCheck className="h-10 w-10 mb-4 opacity-20" />
+
             <p className="font-mono text-sm">
-              {search ? 'No scans match your search.' : 'No scans yet.'}
+              {search
+                ? 'No scans match your search.'
+                : 'No scans yet.'}
             </p>
           </div>
         )}
